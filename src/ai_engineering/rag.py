@@ -1,6 +1,7 @@
 """Retrieval-augmented generation over cleaned EDI documents, built from scratch."""
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +15,10 @@ from ai_engineering.models import Document
 # nomic-embed-text was trained with these task prefixes; omitting them hurts retrieval.
 DOC_PREFIX, QUERY_PREFIX = "search_document: ", "search_query: "
 INSUFFICIENT = "I don't have enough information in the provided documents."
+# Calibrated on learning/04_llm/02_rag_retrieval.py (2026-12-08): answerable questions
+# scored 0.682-0.893, off-topic 0.429. Near-misses (maternity -> leave, 0.658) cannot be
+# separated by score alone; the grounded prompt handles them. Recalibrate on new data.
+MIN_SCORE = float(os.getenv("EDI_RAG_MIN_SCORE", "0.6"))
 
 
 @dataclass(frozen=True)
@@ -37,11 +42,18 @@ class RagAnswer(BaseModel):
 
 
 def load_documents(path: Path = PROCESSED_DIR / "documents.json") -> list[Document]:
-    return [Document(**record) for record in json.loads(path.read_text())]
+    if not path.exists():
+        raise FileNotFoundError(f"{path} missing; run `uv run edi-batch` first")
+    documents = [Document(**record) for record in json.loads(path.read_text())]
+    if not documents:
+        raise ValueError(f"No documents in {path}")
+    return documents
 
 
 def chunk_documents(documents: list[Document], max_words: int = 120) -> list[Chunk]:
     """Split long content into word windows; each chunk keeps its source metadata."""
+    if max_words < 1:
+        raise ValueError("max_words must be >= 1")
     chunks = []
     for doc in documents:
         words = doc.content.split()
@@ -60,12 +72,18 @@ class VectorIndex:
     """In-memory vector store: one normalized row per chunk."""
 
     def __init__(self, client: OllamaClient, chunks: list[Chunk]):
+        if not chunks:
+            raise ValueError("Cannot build an index with no chunks")
         self.client = client
         self.chunks = chunks
         texts = [DOC_PREFIX + chunk.text for chunk in chunks]
         self.matrix = normalize(client.embed(texts))  # (n_chunks, 768)
 
     def search(self, query: str, k: int = 3) -> list[Hit]:
+        if not query.strip():
+            raise ValueError("query must not be empty")
+        if k < 1:
+            raise ValueError("k must be >= 1")
         query_vector = normalize(self.client.embed([QUERY_PREFIX + query])[0])  # (768,)
         scores = self.matrix @ query_vector  # cosine, since both sides are unit length
         top = np.argsort(scores)[::-1][:k]
@@ -88,8 +106,10 @@ def build_prompt(question: str, hits: list[Hit]) -> list[dict[str, str]]:
 
 
 def answer(
-    index: VectorIndex, question: str, k: int = 3, min_score: float = 0.6
+    index: VectorIndex, question: str, k: int = 3, min_score: float = MIN_SCORE
 ) -> tuple[RagAnswer, list[Hit]]:
+    if not -1.0 <= min_score <= 1.0:
+        raise ValueError("min_score must be a cosine value in [-1, 1]")
     hits = index.search(question, k)
     relevant = [hit for hit in hits if hit.score >= min_score]
     if not relevant:  # no evidence: refuse without calling the LLM at all
@@ -99,10 +119,15 @@ def answer(
     )
     allowed = {hit.chunk.doc_id for hit in relevant}
     invalid = set(result.source_ids) - allowed
+    valid_ids = [i for i in result.source_ids if i in allowed]
+    if result.sufficient and not valid_ids:  # an answer must be backed by a source
+        return RagAnswer(answer=INSUFFICIENT, source_ids=[], sufficient=False), hits
+    if not result.sufficient:
+        return RagAnswer(answer=INSUFFICIENT, source_ids=[], sufficient=False), hits
     if invalid:  # model cited something it was never shown: do not trust it
         result = RagAnswer(
             answer=f"{result.answer} [unverified citations removed: {sorted(invalid)}]",
-            source_ids=[i for i in result.source_ids if i in allowed],
-            sufficient=result.sufficient,
+            source_ids=valid_ids,
+            sufficient=True,
         )
     return result, hits

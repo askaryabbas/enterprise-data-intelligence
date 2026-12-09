@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from ai_engineering.models import Document
 from ai_engineering.rag import (
@@ -64,3 +65,26 @@ def test_citations_outside_retrieved_sources_are_removed() -> None:
     client = FakeClient(reply)
     result, _ = answer(VectorIndex(client, chunk_documents(DOCS)), "refund window")
     assert result.source_ids == [102] and "999" in result.answer
+
+
+def test_sufficient_answer_without_valid_citation_becomes_refusal() -> None:
+    for ids in ([], [999]):
+        reply = RagAnswer(answer="30 days", source_ids=ids, sufficient=True)
+        index = VectorIndex(FakeClient(reply), chunk_documents(DOCS))
+        result, _ = answer(index, "refund window")
+        assert result.sufficient is False and result.answer == INSUFFICIENT
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: chunk_documents(DOCS, max_words=0),
+        lambda: VectorIndex(FakeClient(), []),
+        lambda: VectorIndex(FakeClient(), chunk_documents(DOCS)).search("q", k=0),
+        lambda: VectorIndex(FakeClient(), chunk_documents(DOCS)).search("  "),
+        lambda: answer(VectorIndex(FakeClient(), chunk_documents(DOCS)), "q", 3, 2.0),
+    ],
+)
+def test_invalid_inputs_are_rejected(call) -> None:
+    with pytest.raises(ValueError):
+        call()

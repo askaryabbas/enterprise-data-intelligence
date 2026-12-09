@@ -74,3 +74,6 @@ logs/
 
 # Private documents (e.g. resume)
 *.pdf
+
+# Private interview preparation (never committed)
+interview-prep/

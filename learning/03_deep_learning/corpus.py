@@ -1,4 +1,11 @@
-"""Tiny synthetic corpus and character tokenizer shared by the language-model lessons."""
+"""Tiny synthetic corpus and character tokenizer shared by the language-model lessons.
+
+Limitation (deliberate, educational): every sentence is SUBJECT + RULE from two small
+lists. Validation sentences are unseen combinations, but they reuse the same words and
+templates, so a low validation loss mostly shows the model memorised the templates. It
+demonstrates training mechanics, not real language generalisation; that needs a large,
+diverse corpus with documents held out by source.
+"""
 
 import itertools
 import random
