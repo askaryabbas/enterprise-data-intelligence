@@ -7,12 +7,14 @@ from dataclasses import dataclass
 from typing import TypeVar
 
 import httpx
+import numpy as np
 from pydantic import BaseModel, ValidationError
 
 from ai_engineering.exceptions import EDIError
 
 DEFAULT_URL = os.getenv("EDI_OLLAMA_URL", "http://localhost:11434")
 DEFAULT_MODEL = os.getenv("EDI_CHAT_MODEL", "qwen2.5:7b")
+DEFAULT_EMBED_MODEL = os.getenv("EDI_EMBED_MODEL", "nomic-embed-text")
 
 Message = dict[str, str]  # {"role": "system" | "user" | "assistant", "content": ...}
 SchemaT = TypeVar("SchemaT", bound=BaseModel)
@@ -85,6 +87,19 @@ class OllamaClient:
                     yield chunk["message"]["content"]
         except httpx.HTTPError as error:
             raise LLMError(f"Streaming failed: {error!r}") from error
+
+    def embed(self, texts: list[str], model: str = DEFAULT_EMBED_MODEL) -> np.ndarray:
+        try:
+            response = self.http.post(
+                "/api/embed", json={"model": model, "input": texts}
+            )
+            response.raise_for_status()
+        except httpx.HTTPError as error:
+            raise LLMError(f"Embedding failed: {error!r}") from error
+        vectors = np.array(response.json()["embeddings"], dtype=np.float32)
+        if vectors.shape[0] != len(texts):
+            raise LLMError(f"Expected {len(texts)} embeddings, got {vectors.shape[0]}")
+        return vectors  # shape (len(texts), embedding_dim)
 
     def structured(
         self, messages: list[Message], schema: type[SchemaT], **options
