@@ -1,0 +1,111 @@
+import pytest
+
+from ai_engineering.agent import (
+    MAX_STEPS,
+    MetricArgs,
+    Step,
+    build_tools,
+    calculate,
+    run_agent,
+    verify_citations,
+)
+from ai_engineering.llm import ChatResult
+from ai_engineering.models import Document
+
+DOCS = [
+    Document(101, "Leave", "HR", "Employees receive 20 paid leave days annually."),
+    Document(107, "Expense", "Finance", "Expenses must be submitted within 15 days."),
+]
+
+
+def call(name: str, arguments) -> dict:
+    return {"function": {"name": name, "arguments": arguments}}
+
+
+class ScriptedClient:
+    """Fake LLM that replays a fixed list of replies and records what it was sent."""
+
+    def __init__(self, replies: list[ChatResult]):
+        self.replies = replies
+        self.sent: list[list[dict]] = []
+
+    def chat(self, messages, **options) -> ChatResult:
+        self.sent.append(list(messages))
+        return self.replies[min(len(self.sent) - 1, len(self.replies) - 1)]
+
+
+def reply(content: str = "", tool_calls=None) -> ChatResult:
+    return ChatResult(content, 0, 0, 0.0, tool_calls or [])
+
+
+@pytest.fixture
+def tools():
+    return build_tools(index=None, documents=DOCS)  # search tool unused here
+
+
+def test_tool_result_is_fed_back_and_answer_returned(tools) -> None:
+    client = ScriptedClient(
+        [
+            reply(
+                tool_calls=[call("get_department_document_count", {"department": "HR"})]
+            ),
+            reply("There is 1 HR document."),
+        ]
+    )
+    result = run_agent(client, tools, "How many HR documents?")
+    assert result.answer == "There is 1 HR document."
+    assert result.steps[0].output == {"department": "HR", "count": 1}
+    tool_message = client.sent[1][-1]
+    assert tool_message["role"] == "tool" and '"count": 1' in tool_message["content"]
+
+
+def test_unknown_tool_and_invalid_args_become_errors_not_crashes(tools) -> None:
+    client = ScriptedClient(
+        [
+            reply(
+                tool_calls=[
+                    call("delete_documents", {}),
+                    call("get_department_document_count", {"department": "Legal"}),
+                ]
+            ),
+            reply("I can't do that."),
+        ]
+    )
+    result = run_agent(client, tools, "Delete Legal docs")
+    assert "Unknown tool" in result.steps[0].error
+    assert "Invalid arguments" in result.steps[1].error
+
+
+def test_step_limit_stops_a_looping_model(tools) -> None:
+    loop = reply(
+        tool_calls=[
+            call("calculate_business_metrics", {"metric": "sum", "values": [1, 2]})
+        ]
+    )
+    result = run_agent(ScriptedClient([loop]), tools, "loop forever")
+    assert result.stopped_reason == "step_limit" and len(result.steps) == MAX_STEPS
+
+
+@pytest.mark.parametrize(
+    ("metric", "values", "expected"),
+    [
+        ("percentage_change", [1200, 1500], 25.0),
+        ("ratio", [3, 4], 0.75),
+        ("average", [2, 4], 3.0),
+        ("sum", [1, 2, 3], 6.0),
+    ],
+)
+def test_calculate(metric, values, expected) -> None:
+    assert calculate(MetricArgs(metric=metric, values=values))["result"] == expected
+
+
+def test_calculate_rejects_bad_input() -> None:
+    with pytest.raises(ValueError):
+        calculate(MetricArgs(metric="percentage_change", values=[0, 5]))
+
+
+def test_citations_not_returned_by_search_are_removed() -> None:
+    steps = [Step("search_documents", {}, {"source_ids": [107], "sufficient": True})]
+    assert verify_citations("Deadline is 15 days [107] [101].", steps) == (
+        "Deadline is 15 days [107]."
+    )

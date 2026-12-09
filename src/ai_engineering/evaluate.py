@@ -1,0 +1,92 @@
+"""Evaluate RAG and the agent against labelled questions using the real local models."""
+
+import time
+
+from ai_engineering.agent import build_tools, run_agent
+from ai_engineering.llm import OllamaClient
+from ai_engineering.rag import VectorIndex, answer, chunk_documents, load_documents
+
+# (question, expected source id or None for "must refuse", acceptable facts)
+RAG_CASES = [
+    ("How many days do I have to request a refund?", 102, ("30",)),
+    ("How much annual leave do employees get?", 101, ("20",)),
+    ("How many days a week can I work remotely?", 104, ("two", "2")),
+    ("What is the deadline for submitting expenses?", 107, ("15",)),
+    ("Is multi-factor authentication required?", 103, ("mandatory", "required", "yes")),
+    ("What must new employees complete?", 108, ("orientation",)),
+    ("What is the maternity leave policy?", None, ()),
+    ("What is the capital of France?", None, ()),
+]
+
+# (question, tools that must be used, facts the answer must contain)
+AGENT_CASES = [
+    ("How many HR documents do we have?", {"get_department_document_count"}, ("3",)),
+    ("What is the refund window?", {"search_documents"}, ("30",)),
+    (
+        "Revenue went from 1200 to 1500. What is the percentage growth?",
+        {"calculate_business_metrics"},
+        ("25",),
+    ),
+    (
+        "How many Finance documents are there, and what is the expense deadline?",
+        {"get_department_document_count", "search_documents"},
+        ("2", "15"),
+    ),
+    (
+        "What is the maternity leave policy?",
+        {"search_documents"},
+        ("enough information",),
+    ),
+]
+
+
+def evaluate_rag(index: VectorIndex) -> int:
+    passed = 0
+    for question, expected_id, facts in RAG_CASES:
+        result, hits = answer(index, question)
+        if expected_id is None:
+            ok = not result.sufficient and not result.source_ids
+        else:
+            ok = (
+                result.sufficient
+                and expected_id in result.source_ids
+                and any(fact in result.answer.lower() for fact in facts)
+            )
+        passed += ok
+        print(f"  [{'PASS' if ok else 'FAIL'}] {question} -> {result.answer}")
+    return passed
+
+
+def evaluate_agent(client: OllamaClient, index: VectorIndex, documents) -> int:
+    tools = build_tools(index, documents)
+    passed = 0
+    for question, required_tools, facts in AGENT_CASES:
+        result = run_agent(client, tools, question)
+        used = {step.tool for step in result.steps if not step.error}
+        text = result.answer.lower()
+        ok = required_tools <= used and all(fact in text for fact in facts)
+        passed += ok
+        print(f"  [{'PASS' if ok else 'FAIL'}] {question} -> tools={sorted(used)}")
+        print(f"         {result.answer}")
+    return passed
+
+
+def main() -> int:
+    started = time.perf_counter()
+    documents = load_documents()
+    with OllamaClient() as client:
+        index = VectorIndex(client, chunk_documents(documents))
+        print("RAG evaluation")
+        rag = evaluate_rag(index)
+        print("Agent evaluation")
+        agent = evaluate_agent(client, index, documents)
+    total = len(RAG_CASES) + len(AGENT_CASES)
+    print(
+        f"\nRAG {rag}/{len(RAG_CASES)} | Agent {agent}/{len(AGENT_CASES)} | "
+        f"{time.perf_counter() - started:.1f}s"
+    )
+    return 0 if rag + agent == total else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
