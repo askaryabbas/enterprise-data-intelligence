@@ -1,4 +1,0 @@
-{"record": {"id": 102, "title": "Customer Refund Policy", "department": "Finance", "content": "Customers can request a refund within 30 days."}, "reason": "Duplicate document ID: 102", "category": "duplicate"}
-{"record": {"id": 105, "title": "", "department": "HR", "content": "Incomplete document."}, "reason": "title cannot be empty", "category": "invalid"}
-{"record": {"id": 106, "title": "Data Privacy Policy", "department": "IT", "content": null}, "reason": "content must be a string", "category": "invalid"}
-{"record": {"id": "109", "title": "Invalid ID Document", "department": "IT", "content": "This record has an invalid ID type."}, "reason": "Document ID must be an integer", "category": "invalid"}
