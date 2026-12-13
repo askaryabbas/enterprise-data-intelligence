@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from enterprise_data_intelligence import classifier
 from enterprise_data_intelligence.augment import Paraphrases, paraphrase
 from enterprise_data_intelligence.classifier import (
+    build_pipeline,
     holdout_accuracy,
     load_jsonl,
     unseen_template_accuracy,
@@ -52,14 +52,13 @@ def test_with_paraphrases_tags_template_groups() -> None:
     assert list(originals["template"][:6]) == [0, 1, 2, 3, 4, 5]
 
 
-def test_held_out_template_paraphrases_never_reach_training(monkeypatch) -> None:
+def test_held_out_template_paraphrases_never_reach_training() -> None:
     data = with_paraphrases(tickets(), paraphrases())
     fitted_templates = []
-    real_build = classifier.build_pipeline
 
     class Spy:
         def __init__(self) -> None:
-            self.model = real_build()
+            self.model = build_pipeline()
 
         def fit(self, texts, labels):
             fitted_templates.append(set(data.loc[texts.index, "template"]))
@@ -69,8 +68,7 @@ def test_held_out_template_paraphrases_never_reach_training(monkeypatch) -> None
         def predict(self, texts):
             return self.model.predict(texts)
 
-    monkeypatch.setattr(classifier, "build_pipeline", Spy)
-    unseen_template_accuracy(data)
+    unseen_template_accuracy(data, make_pipeline=Spy)
     assert len(fitted_templates) == 3
     held_out = [set(range(6)) - seen for seen in fitted_templates]
     assert all(len(h) == 2 for h in held_out)  # 3 folds x 2 unseen templates

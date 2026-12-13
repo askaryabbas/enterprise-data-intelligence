@@ -1,6 +1,7 @@
 """Support-ticket department classifier: TF-IDF + logistic regression."""
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import joblib
@@ -62,7 +63,9 @@ def with_paraphrases(tickets: pd.DataFrame, paraphrases: pd.DataFrame) -> pd.Dat
     return pd.concat([original, extra], ignore_index=True)
 
 
-def unseen_template_accuracy(data: pd.DataFrame) -> float:
+def unseen_template_accuracy(
+    data: pd.DataFrame, make_pipeline: Callable[[], Pipeline] = build_pipeline
+) -> float:
     """GroupKFold by template; train on every row of the training templates, score
     only the original tickets of the held-out templates (comparable to baseline).
     Paraphrases of a held-out template never reach training: that would leak it."""
@@ -72,14 +75,18 @@ def unseen_template_accuracy(data: pd.DataFrame) -> float:
     ):
         train, test = data.iloc[train_idx], data.iloc[test_idx]
         test = test[~test["paraphrase"]]
-        model = build_pipeline().fit(train["text"], train["department"])
+        model = make_pipeline().fit(train["text"], train["department"])
         scores.append(accuracy_score(test["department"], model.predict(test["text"])))
     return float(sum(scores) / len(scores))
 
 
-def holdout_accuracy(train: pd.DataFrame, test: pd.DataFrame) -> dict[str, float]:
+def holdout_accuracy(
+    train: pd.DataFrame,
+    test: pd.DataFrame,
+    make_pipeline: Callable[[], Pipeline] = build_pipeline,
+) -> dict[str, float]:
     """Accuracy on the hand-written test set, overall and per issue kind."""
-    model = build_pipeline().fit(train["text"], train["department"])
+    model = make_pipeline().fit(train["text"], train["department"])
     correct = model.predict(test["text"]) == test["department"]
     by_issue = correct.groupby(test["issue"]).mean()
     return {"all": float(correct.mean()), **{k: float(v) for k, v in by_issue.items()}}

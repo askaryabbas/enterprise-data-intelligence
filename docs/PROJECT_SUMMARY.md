@@ -96,6 +96,26 @@ Remaining errors are mostly HR vs Finance vocabulary never seen ("vacation", "wi
 due", "billing statement"). 36 test tickets is small: one ticket is ~0.03, so treat the
 numbers as direction, not precision. The saved model now trains on both sources.
 
+**Embedding features (2026-12-13).** `embedding_classifier.py` (`edi-compare-features`)
+replaces TF-IDF with `nomic-embed-text` sentence embeddings (768-d, unit-normalized,
+`classification: ` task prefix, cached per text) under the same LogisticRegression and
+the same splits. The embedding model is pretrained and frozen; only the classifier on
+top is trained.
+
+| Features, training data | Unseen template (CV) | Hand-written all | Known | New |
+|---|---|---|---|---|
+| TF-IDF, templates | 0.432 | 0.556 | 0.444 | 0.667 |
+| TF-IDF, + paraphrases | 0.462 | 0.750 | 0.667 | 0.833 |
+| Embeddings, templates | 0.812 | 1.000 | 1.000 | 1.000 |
+| Embeddings, + paraphrases | 0.828 | 0.972 | 1.000 | 0.944 |
+
+Embeddings generalize to issue types never seen in training (0.43 -> 0.81) because
+meaning, not vocabulary, drives the features. The single error ("Teams calls keep
+cutting out" -> Finance) has confidence 0.36, so the 0.6 `needs_review` rule would
+route it to a person. Without the task prefix: 1.000 / 0.849, within noise. Paraphrases
+add little once features already capture meaning. Trade-off: classification then needs
+a running embedding model per request; the shipped model is still TF-IDF (offline).
+
 ## 6. Machine learning lessons (learning/02_math_ml)
 
 - **NumPy:** shapes, dot product, cosine similarity with zero-norm guard, z-scores, softmax.
@@ -200,8 +220,8 @@ reported on test so it is not tuned on the data it is judged on.
 
 - 50 retrieval questions over 7 short documents is still small; recall is easy with so
   few candidates. Longer documents and more questions would make it more demanding.
-- Ticket data is still synthetic: paraphrases help (0.56 -> 0.75 on hand-written tickets)
-  but a real labelled ticket dataset or sentence embeddings would generalize further.
+- Ticket data is still synthetic. Embedding features reach 0.97-1.00 on hand-written
+  tickets vs 0.75 for the shipped TF-IDF model, but are not yet used by the API/agent.
 - Business reports are company-wide totals available to every valid key.
 - One shared database connection (use `psycopg_pool`), no rate limiting or HTTPS; the
   MCP server has no authentication and trusts its local user.

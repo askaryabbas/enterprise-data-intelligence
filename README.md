@@ -132,6 +132,7 @@ All optional, read from environment variables.
 ```bash
 uv run edi-eval                  # real models: RAG 9/9 | Agent 8/8 (2026-12-13)
 uv run edi-eval-retrieval        # 50 labelled questions: test recall@1 0.93, MRR 0.96
+uv run edi-compare-features      # ticket classifier: TF-IDF vs nomic-embed-text features
 uv run pytest -q                 # 72 tests, no Ollama needed (fake LLMs)
 uv run ruff check . && uv run ruff format --check .
 ```
@@ -154,7 +155,8 @@ pgvector service container on every push.
 - Synthetic data and small evaluation sets (50 retrieval, 9 RAG, 8 agent questions).
 - The ticket classifier is trained on 18 synthetic base sentences plus 180 LLM
   paraphrases: 0.75 accuracy on 36 hand-written held-out tickets (0.56 without
-  paraphrases), 0.46 on issue types it has never seen.
+  paraphrases), 0.46 on issue types it has never seen. Embedding features reach
+  0.97 and 0.83 in `edi-compare-features` but are not wired into the app yet.
 - Single database connection, no rate limiting or HTTPS; the MCP server trusts its local
   user. Not production-ready.
 
