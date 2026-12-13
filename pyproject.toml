@@ -1,7 +1,7 @@
 [project]
-name = "ai-engineering"
-version = "0.1.0"
-description = "Add your description here"
+name = "enterprise-data-intelligence"
+version = "0.9.0"
+description = "Local AI assistant over enterprise data: RAG with citations, SQL analytics, ticket classification and a tool-calling agent via CLI, FastAPI and MCP"
 readme = "README.md"
 authors = [
     { name = "askaryabbas", email = "dev.askary@gmail.com" }
@@ -36,6 +36,9 @@ edi-api-key = "ai_engineering.auth:main"
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "ai_engineering"  # import name differs from the distribution name
 
 [dependency-groups]
 dev = [

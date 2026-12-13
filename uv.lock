@@ -17,54 +17,6 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "ai-engineering"
-version = "0.1.0"
-source = { editable = "." }
-default-groups = ["dev", "learning"]
-dependencies = [
-    { name = "fastapi" },
-    { name = "httpx" },
-    { name = "mcp" },
-    { name = "numpy" },
-    { name = "pandas" },
-    { name = "pgvector" },
-    { name = "psycopg", extra = ["binary"] },
-    { name = "pydantic" },
-    { name = "scikit-learn" },
-    { name = "uvicorn" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "pytest" },
-    { name = "ruff" },
-]
-learning = [
-    { name = "torch" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = ">=0.168.0" },
-    { name = "httpx", specifier = ">=0.29.0" },
-    { name = "mcp", specifier = ">=2.3.0" },
-    { name = "numpy", specifier = ">=2.5.5" },
-    { name = "pandas", specifier = ">=3.1.2" },
-    { name = "pgvector", specifier = ">=0.5.1" },
-    { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
-    { name = "pydantic", specifier = ">=2.14.4" },
-    { name = "scikit-learn", specifier = ">=1.9.1" },
-    { name = "uvicorn", specifier = ">=0.56.0" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "pytest", specifier = ">=9.2.0" },
-    { name = "ruff", specifier = ">=0.17.6" },
-]
-learning = [{ name = "torch", specifier = ">=2.15.0" }]
-
-[[package]]
 name = "annotated-doc"
 version = "0.0.7"
 source = { registry = "https://pypi.org/simple" }
@@ -372,6 +324,54 @@ nvrtc = [
 nvtx = [
     { name = "nvidia-nvtx", marker = "platform_machine == 'aarch64' or platform_machine == 'x86_64'" },
 ]
+
+[[package]]
+name = "enterprise-data-intelligence"
+version = "0.9.0"
+source = { editable = "." }
+default-groups = ["dev", "learning"]
+dependencies = [
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "mcp" },
+    { name = "numpy" },
+    { name = "pandas" },
+    { name = "pgvector" },
+    { name = "psycopg", extra = ["binary"] },
+    { name = "pydantic" },
+    { name = "scikit-learn" },
+    { name = "uvicorn" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+    { name = "ruff" },
+]
+learning = [
+    { name = "torch" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = ">=0.168.0" },
+    { name = "httpx", specifier = ">=0.29.0" },
+    { name = "mcp", specifier = ">=2.3.0" },
+    { name = "numpy", specifier = ">=2.5.5" },
+    { name = "pandas", specifier = ">=3.1.2" },
+    { name = "pgvector", specifier = ">=0.5.1" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "scikit-learn", specifier = ">=1.9.1" },
+    { name = "uvicorn", specifier = ">=0.56.0" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = ">=9.2.0" },
+    { name = "ruff", specifier = ">=0.17.6" },
+]
+learning = [{ name = "torch", specifier = ">=2.15.0" }]
 
 [[package]]
 name = "fastapi"

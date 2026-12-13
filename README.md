@@ -1,70 +1,178 @@
-# AI Engineering — Enterprise Data Intelligence (EDI)
+# Enterprise Data Intelligence (EDI)
 
-A local, private AI assistant over synthetic company data: an ETL pipeline cleans policy
-documents, a RAG pipeline answers policy questions with citations, and a bounded agent
-chooses between allowlisted tools (policy search, document counts, business arithmetic).
-Everything runs on the laptop with Ollama; no paid APIs.
+A local, private AI assistant over synthetic company data. It answers policy questions
+with verified citations, reports business metrics from SQL, routes support tickets with a
+trained classifier, and lets a local LLM choose between allowlisted tools. It is available
+as a CLI, a REST API and an MCP server. Everything runs on one laptop with Ollama,
+PostgreSQL/pgvector and Docker; no paid APIs, synthetic data only.
 
-- `src/ai_engineering/` — the application (importable package, CLI commands)
-- `learning/` — standalone lesson scripts only; not part of the application
-- `tests/` — automated tests (no Ollama needed; LLM calls are faked)
-- `data/raw/` — synthetic input; `data/processed/` is generated (git-ignored)
-- `docs/PROJECT_SUMMARY.md` — what was built and why
+[![CI](https://github.com/askaryabbas/enterprise-data-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/askaryabbas/enterprise-data-intelligence/actions/workflows/ci.yml)
+
+## Architecture
+
+```text
+data/raw ─┬─ documents.json/jsonl/API ─> ETL (validate, normalize, dedupe) ─> documents.json
+          │                                   └─> chunk + embed (nomic-embed-text, 768-d)
+          │                                         └─> PostgreSQL + pgvector (HNSW, cosine)
+          └─ tickets/sales/departments.csv ─> Pandas cleaning ─> SQLite (named read-only reports)
+                                              └─> TF-IDF + LogisticRegression ticket classifier
+
+             ┌──────────── agent (qwen2.5:7b, bounded tool loop) ────────────┐
+ question ──>│ search_documents │ get_department_document_count │            │──> answer + [doc ids]
+             │ get_business_data │ classify_ticket │ calculate_business_metrics │
+             └────────────────────────────────────────────────────────────────┘
+ interfaces: CLI (edi-ask) · FastAPI (API keys, department permissions) · MCP server (stdio)
+```
+
+## Features
+
+| Area | What it does | Module |
+|---|---|---|
+| ETL | Batch and streaming ingestion (JSON, JSONL, HTTP API), validation, first-valid-ID dedup | `pipeline.py`, `stream_*.py`, `sources/` |
+| Analytics | Pandas cleaning and summaries; SQLite with JOIN, CTE and `LAG()` window reports | `synthetic.py`, `analytics.py` |
+| ML | Support-ticket department classifier with honest grouped evaluation and confidence threshold | `classifier.py` |
+| Vector search | pgvector table with HNSW index, idempotent sync, stale-index detection, department filter | `vector_store.py` |
+| RAG | Score threshold, grounded prompt, structured output, citation verification, refusal | `rag.py` |
+| Agent | Allowlisted tools, Pydantic argument validation, step and tool-call limits | `agent.py` |
+| API | FastAPI: `/health`, `/search`, `/ask`, `/classify`, `/metrics/{report}` | `api.py` |
+| MCP | Read-only tools and `edi://documents` resources for any MCP client | `mcp_server.py` |
+| Security | SHA-256-hashed API keys, per-key department permissions, read-only SQL, no code execution | `auth.py` |
+| Operations | JSON request logs with request IDs, Docker image, Compose, GitHub Actions CI | `logging_config.py`, `Dockerfile` |
 
 ## Requirements
 
-| Tool | Version | Purpose |
+| Tool | Version used | Purpose |
 |---|---|---|
 | Python | 3.12 | runtime (`.python-version`) |
 | uv | 0.13 | environment and dependency manager |
 | Ollama | 0.40 | local model server on `localhost:11434` |
-| `qwen2.5:7b` (Q4_K_M) | 7.6B params | chat, structured output, tool calling |
+| `qwen2.5:7b` | 7.6B params, 4-bit | chat, structured output, tool calling |
 | `nomic-embed-text` | 137M params, 768-d | embeddings |
-
-Python packages (`pyproject.toml`): httpx, numpy, pandas, pydantic, scikit-learn, torch;
-dev: pytest, ruff.
+| Docker | 29 | PostgreSQL 17 + pgvector, API container |
 
 ## Setup
 
 ```bash
-uv sync                          # create .venv and install locked dependencies
-ollama pull qwen2.5:7b           # once
-ollama pull nomic-embed-text     # once
+uv sync                          # .venv with locked dependencies (incl. dev + learning groups)
+ollama pull qwen2.5:7b           # once, ~4.7 GB
+ollama pull nomic-embed-text     # once, ~274 MB
 ollama serve                     # keep running in its own terminal
+docker compose up -d --wait      # PostgreSQL + pgvector on 127.0.0.1:5433
 ```
 
-## Run the application
+Build the data, model and index (each step is repeatable):
 
 ```bash
-uv run edi-batch                          # batch ETL -> data/processed/documents.json
-uv run edi-ingest --source jsonl          # streaming ETL (json | jsonl | api)
-uv run edi-ask "What is the refund window?"   # agent: tools + grounded answer
-uv run edi-eval                           # RAG + agent evaluation on real models
+uv run edi-batch        # policies ETL       -> data/processed/documents.json
+uv run edi-analytics    # tickets and sales  -> data/processed/edi.db
+uv run edi-train        # ticket classifier  -> data/processed/models/ticket_classifier.joblib
+uv run edi-index        # embeddings         -> pgvector table `chunks`
 ```
 
-`edi-batch` must run once before `edi-ask` / `edi-eval` (they read the processed data).
+`data/raw/*.csv` are committed; `uv run edi-generate` recreates them identically (seed 42).
 
-Configuration (environment variables, all optional):
-`EDI_DATA_DIR`, `EDI_OLLAMA_URL`, `EDI_CHAT_MODEL`, `EDI_EMBED_MODEL`, `EDI_RAG_MIN_SCORE`.
+## Use it
 
-## Review and verify
+**CLI**
 
 ```bash
-uv run pytest -q                 # unit tests (32), no Ollama required
-uv run ruff check .              # lint
-uv run ruff format --check .     # formatting
-git log --oneline                # history
+uv run edi-ask "How many days do customers have to request a refund?"
+uv run edi-ask "Which department has the most support tickets per 10 employees?"
+uv run edi-ask "Which department should handle this ticket: 'Outlook keeps crashing'?"
+uv run edi-ask --backend memory "What is the remote work policy?"   # no Docker needed
+```
+
+**REST API**: create a key, then start the server.
+
+```bash
+uv run edi-api-key alice HR Finance IT   # prints the key once and an EDI_API_KEYS entry
+cp .env.example .env                     # paste the entry: EDI_API_KEYS='{...}'
+uv run --env-file .env edi-api           # http://127.0.0.1:8000/docs (click Authorize)
+curl -s -X POST localhost:8000/search -H 'Content-Type: application/json' \
+  -H 'X-API-Key: <your key>' -d '{"query": "refund deadline"}'
+```
+
+Or run the API in Docker (reads `.env`, reaches Ollama on the host):
+
+```bash
+docker compose --profile app up -d --build --wait
+docker compose logs -f api               # one JSON line per request
+```
+
+**MCP server**: add to an MCP host's configuration.
+
+```json
+{
+  "mcpServers": {
+    "edi": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/enterprise-data-intelligence", "edi-mcp"]
+    }
+  }
+}
+```
+
+## Configuration
+
+All optional, read from environment variables.
+
+| Variable | Default | Used by |
+|---|---|---|
+| `EDI_DATA_DIR` | `<repo>/data` | all |
+| `EDI_OLLAMA_URL` | `http://localhost:11434` | LLM client |
+| `EDI_CHAT_MODEL` / `EDI_EMBED_MODEL` | `qwen2.5:7b` / `nomic-embed-text` | LLM client |
+| `EDI_RAG_MIN_SCORE` | `0.6` | RAG refusal threshold |
+| `EDI_DATABASE_URL` | local Compose database | pgvector |
+| `EDI_VECTOR_BACKEND` | `pgvector` (`memory` = NumPy) | API, MCP |
+| `EDI_API_KEYS` | none (all protected endpoints return 401) | API |
+| `EDI_API_HOST` / `EDI_LOG_LEVEL` | `127.0.0.1` / `INFO` | API |
+
+## Evaluation and tests
+
+```bash
+uv run edi-eval                  # real models: RAG 9/9 | Agent 8/8 (2026-12-13)
+uv run pytest -q                 # 66 tests, no Ollama needed (fake LLMs)
+uv run ruff check . && uv run ruff format --check .
+```
+
+pgvector integration tests skip when the database is down; CI runs them against a real
+pgvector service container on every push.
+
+## Security model
+
+- Permissions come from the API key, never from the model: a prompt-injected request for
+  another department's data is filtered in SQL before retrieval.
+- The LLM cannot write SQL or code: reports are named, read-only queries; tool arguments
+  are validated against `Literal` allowlists.
+- Citations are checked in code against what retrieval returned; invented ones are removed.
+- Keys are stored only as SHA-256 hashes; logs contain user names and request IDs, never
+  keys or question text. Services listen on `127.0.0.1` only.
+
+## Limitations
+
+- Synthetic data and small evaluation sets (9 RAG, 8 agent questions).
+- The ticket classifier scores 1.00 on a random split but 0.43 on unseen phrasings: the
+  generator uses 18 base sentences, so it learned vocabulary, not meaning.
+- Single database connection, no rate limiting or HTTPS; the MCP server trusts its local
+  user. Not production-ready.
+
+## Repository layout
+
+```text
+src/ai_engineering/   application package and CLI commands (see pyproject.toml scripts)
+tests/                pytest suite; tests/fixtures/ holds frozen ingestion data
+learning/             standalone lesson scripts (Python, NumPy/sklearn, PyTorch, LLMs)
+data/raw/             synthetic inputs; data/processed/ is generated and git-ignored
+docs/                 PROJECT_SUMMARY.md: what was built, results and decisions
 ```
 
 ## Learning scripts
 
 ```bash
-uv run python learning/01_python/21_async_logging_config.py
-uv run python learning/02_math_ml/01_numpy_vectors.py
 uv run python learning/02_math_ml/02_sklearn_classifier.py
-cd learning/03_deep_learning && uv run python 01_bigram_lm.py && uv run python 02_tiny_gpt.py; cd -
-uv run python learning/04_llm/01_ollama_inference.py
+cd learning/03_deep_learning && uv run python 02_tiny_gpt.py; cd -
 uv run python learning/04_llm/02_rag_retrieval.py
-uv run python learning/04_llm/03_rag_answer_eval.py
-uv run python learning/04_llm/04_agent_demo.py
 ```
+
+PyTorch is in the `learning` dependency group: installed locally by `uv sync`, excluded
+from the Docker image and CI.
