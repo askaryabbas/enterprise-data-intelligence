@@ -151,12 +151,36 @@ Notable failures found and fixed:
 
 ## 12. Tests and evaluation
 
-- `uv run pytest -q`: 66 tests pass locally and in CI, none need Ollama.
-- `uv run edi-eval` (pgvector backend): RAG 9/9, Agent 8/8.
+- `uv run pytest -q`: 72 tests pass, none need Ollama.
+- `uv run edi-eval` (pgvector backend): RAG 9/9, Agent 8/8 (end-to-end answers).
+- `uv run edi-eval-retrieval`: retrieval alone on `data/eval/retrieval_questions.jsonl`,
+  50 hand-written questions (35 answerable paraphrases using different words than the
+  policies, 15 unanswerable incl. near-misses), split dev 29 / test 21.
+
+| Split | Recall@1 | Recall@3 | MRR |
+|---|---|---|---|
+| dev (21 answerable) | 1.00 | 1.00 | 1.00 |
+| test (14 answerable) | 0.93 | 1.00 | 0.96 |
+
+Refusal threshold: thresholds 0.60-0.61 tie for best balanced accuracy on dev, so the
+existing 0.60 is kept. Held-out test: answer rate 0.93, refusal rate 0.86, balanced
+accuracy 0.89. Errors (2026-12-13):
+
+- Near-misses above the threshold: "sick days" (0.774, retrieved annual leave) and
+  "bereavement leave" (0.621). Both are still refused end to end by the grounded prompt
+  and `sufficient` check, so the threshold is a first filter, not the only guard.
+- Wrongly refused: "yearly PTO allowance" (0.580), "hybrid work arrangement" (0.525):
+  abbreviations and synonyms score lower; the correct document was still ranked first.
+- Wrong top document: "money-back period for purchases" ranked expenses above refunds.
+
+Recall@k = share of answerable questions whose document is in the top k. MRR = mean of
+1/rank of the correct document (0 if missing). The threshold is chosen on dev and
+reported on test so it is not tuned on the data it is judged on.
 
 ## 13. Known limits and next steps
 
-- Evaluation sets are tiny; the RAG threshold is not calibrated on held-out data.
+- 50 retrieval questions over 7 short documents is still small; recall is easy with so
+  few candidates. Longer documents and more questions would make it more demanding.
 - Ticket data lacks variety (see section 5); a real dataset or paraphrases are needed.
 - Business reports are company-wide totals available to every valid key.
 - One shared database connection (use `psycopg_pool`), no rate limiting or HTTPS; the

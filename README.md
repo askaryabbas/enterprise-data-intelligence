@@ -131,7 +131,8 @@ All optional, read from environment variables.
 
 ```bash
 uv run edi-eval                  # real models: RAG 9/9 | Agent 8/8 (2026-12-13)
-uv run pytest -q                 # 66 tests, no Ollama needed (fake LLMs)
+uv run edi-eval-retrieval        # 50 labelled questions: test recall@1 0.93, MRR 0.96
+uv run pytest -q                 # 72 tests, no Ollama needed (fake LLMs)
 uv run ruff check . && uv run ruff format --check .
 ```
 
@@ -150,7 +151,7 @@ pgvector service container on every push.
 
 ## Limitations
 
-- Synthetic data and small evaluation sets (9 RAG, 8 agent questions).
+- Synthetic data and small evaluation sets (50 retrieval, 9 RAG, 8 agent questions).
 - The ticket classifier scores 1.00 on a random split but 0.43 on unseen phrasings: the
   generator uses 18 base sentences, so it learned vocabulary, not meaning.
 - Single database connection, no rate limiting or HTTPS; the MCP server trusts its local
