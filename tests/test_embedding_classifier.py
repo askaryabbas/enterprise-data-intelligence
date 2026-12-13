@@ -1,12 +1,12 @@
 import numpy as np
 import pandas as pd
 
-from enterprise_data_intelligence.embedding_classifier import (
+from enterprise_data_intelligence.classifier import (
     PREFIX,
     CachedEmbedder,
-    compare_features,
     embedding_pipeline,
 )
+from enterprise_data_intelligence.embedding_classifier import compare_features
 from enterprise_data_intelligence.synthetic import TEMPLATES
 
 KEYWORDS = {
@@ -80,3 +80,13 @@ def test_compare_features_reports_four_configurations() -> None:
         "embeddings, + para",
     ]
     assert table.loc["embeddings, + para", "hand-written all"] == 1.0
+
+
+def test_cached_embedder_sends_large_inputs_in_batches(monkeypatch) -> None:
+    from enterprise_data_intelligence import classifier
+
+    monkeypatch.setattr(classifier, "EMBED_BATCH", 2)
+    embed = CountingEmbed()
+    result = CachedEmbedder(embed)(["a", "b", "c", "d", "e"])
+    assert [len(call) for call in embed.calls] == [2, 2, 1]
+    assert result.shape == (5, 2)

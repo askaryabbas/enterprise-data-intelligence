@@ -17,7 +17,7 @@ DOCS = [
     Document(101, "Leave Policy", "HR", "Employees receive 20 leave days."),
     Document(102, "Refund Policy", "Finance", "Refunds within 30 days."),
 ]
-WORDS = ["leave", "refund"]
+WORDS = ["leave", "refund", "vpn"]
 ADMIN = {"X-API-Key": "admin-test-key"}
 HR_ONLY = {"X-API-Key": "hr-test-key"}
 USERS = {
@@ -32,7 +32,7 @@ class FakeLLM:
     def __init__(self, reply: str = "Employees get 20 leave days [101].") -> None:
         self.reply = reply
 
-    def embed(self, texts: list[str]) -> np.ndarray:
+    def embed(self, texts: list[str], model: str | None = None) -> np.ndarray:
         return np.array([[text.lower().count(w) for w in WORDS] for text in texts])
 
     def chat(self, messages, **options) -> ChatResult:
@@ -119,7 +119,9 @@ def test_classify_needs_trained_model(make_client, tmp_path) -> None:
                 "department": ["Finance", "Finance", "IT", "IT"],
             }
         )
-        train(tickets, tmp_path / "model.joblib")
+        train(
+            tickets, client.app.state.services.client.embed, tmp_path / "model.joblib"
+        )
         body = client.post("/classify", json={"text": "vpn keeps failing"}).json()
     assert body["department"] == "IT"
     assert set(body) == {"department", "confidence", "needs_review"}

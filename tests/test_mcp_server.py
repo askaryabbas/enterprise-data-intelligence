@@ -24,10 +24,14 @@ class KeywordEmbedder:
 
 
 @pytest.fixture
-def server(tmp_path):
+def server(tmp_path, embed):
     index = VectorIndex(KeywordEmbedder(), chunk_documents(DOCS))
     return build_server(
-        index, DOCS, db_path=tmp_path / "edi.db", model_path=tmp_path / "m.joblib"
+        index,
+        DOCS,
+        db_path=tmp_path / "edi.db",
+        model_path=tmp_path / "m.joblib",
+        embed=embed,
     )
 
 
@@ -68,7 +72,7 @@ def test_invalid_arguments_are_rejected(server) -> None:
     assert short.is_error
 
 
-def test_classify_reports_missing_model_then_works(server, tmp_path) -> None:
+def test_classify_reports_missing_model_then_works(server, tmp_path, embed) -> None:
     call = lambda c: c.call_tool("classify_ticket", {"text": "refund missing"})  # noqa: E731
     assert "edi-train" in run(server, call).content[0].text
     tickets = pd.DataFrame(
@@ -77,7 +81,7 @@ def test_classify_reports_missing_model_then_works(server, tmp_path) -> None:
             "department": ["Finance", "Finance", "HR", "HR"],
         }
     )
-    train(tickets, tmp_path / "m.joblib")
+    train(tickets, embed, tmp_path / "m.joblib")
     result = run(server, call)
     assert result.structured_content["department"] == "Finance"
     tools = run(server, lambda c: c.list_tools()).tools

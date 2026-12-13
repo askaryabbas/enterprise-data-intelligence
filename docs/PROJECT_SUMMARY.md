@@ -15,7 +15,7 @@ data/raw documents (JSON/JSONL/API)
 
 data/raw tickets/sales/departments CSV (seeded generator)
   -> Pandas cleaning -> SQLite, named read-only reports analytics.py (edi-analytics)
-  -> TF-IDF + LogisticRegression ticket classifier      classifier.py (edi-train)
+  -> embedding + LogisticRegression ticket classifier   classifier.py (edi-train)
 
 agent: LLM picks allowlisted tools, code validates and runs them    agent.py
 interfaces: CLI (edi-ask), FastAPI (api.py), MCP server (mcp_server.py)
@@ -113,8 +113,18 @@ Embeddings generalize to issue types never seen in training (0.43 -> 0.81) becau
 meaning, not vocabulary, drives the features. The single error ("Teams calls keep
 cutting out" -> Finance) has confidence 0.36, so the 0.6 `needs_review` rule would
 route it to a person. Without the task prefix: 1.000 / 0.849, within noise. Paraphrases
-add little once features already capture meaning. Trade-off: classification then needs
-a running embedding model per request; the shipped model is still TF-IDF (offline).
+add little once features already capture meaning.
+
+**Shipped (2026-12-13):** `edi-train` now trains embeddings + LogisticRegression on
+templates + paraphrases. The joblib file stores only the fitted LogisticRegression, the
+embedding model name and the prefix: the embed function holds an HTTP client and is
+not pickled. `load_model(path, embed)` rebuilds the pipeline with the caller's
+`client.embed` (API, agent, MCP and `edi-eval` all pass it) and refuses old TF-IDF
+files ("outdated; run edi-train"). Embedding requests go in batches of 64: one request
+with 420 texts reset Ollama's runner. Trade-off accepted: classification now needs
+Ollama running (the API maps that failure to 502, MCP to a tool error). Verified live:
+`edi-eval` RAG 9/9 | Agent 8/8; API and MCP return the same predictions; "Teams calls
+keep cutting out" is still wrong but flagged `needs_review` at 0.36.
 
 ## 6. Machine learning lessons (learning/02_math_ml)
 
@@ -190,7 +200,7 @@ Notable failures found and fixed:
 
 ## 12. Tests and evaluation
 
-- `uv run pytest -q`: 72 tests pass, none need Ollama.
+- `uv run pytest -q`: 83 tests pass, none need Ollama (fake embedders and LLMs).
 - `uv run edi-eval` (pgvector backend): RAG 9/9, Agent 8/8 (end-to-end answers).
 - `uv run edi-eval-retrieval`: retrieval alone on `data/eval/retrieval_questions.jsonl`,
   50 hand-written questions (35 answerable paraphrases using different words than the
@@ -220,8 +230,8 @@ reported on test so it is not tuned on the data it is judged on.
 
 - 50 retrieval questions over 7 short documents is still small; recall is easy with so
   few candidates. Longer documents and more questions would make it more demanding.
-- Ticket data is still synthetic. Embedding features reach 0.97-1.00 on hand-written
-  tickets vs 0.75 for the shipped TF-IDF model, but are not yet used by the API/agent.
+- Ticket data is still synthetic and the hand-written test set has 36 tickets; a real
+  labelled dataset is needed to trust the 0.97. Classification depends on Ollama.
 - Business reports are company-wide totals available to every valid key.
 - One shared database connection (use `psycopg_pool`), no rate limiting or HTTPS; the
   MCP server has no authentication and trusts its local user.

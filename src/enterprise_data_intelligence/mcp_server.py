@@ -14,8 +14,13 @@ from pydantic import Field
 
 from enterprise_data_intelligence.agent import business_report
 from enterprise_data_intelligence.analytics import DB_PATH
-from enterprise_data_intelligence.classifier import MODEL_PATH, classify, load_model
-from enterprise_data_intelligence.llm import OllamaClient
+from enterprise_data_intelligence.classifier import (
+    MODEL_PATH,
+    Embed,
+    classify,
+    load_model,
+)
+from enterprise_data_intelligence.llm import LLMError, OllamaClient
 from enterprise_data_intelligence.models import Document
 from enterprise_data_intelligence.rag import Retriever, chunk_documents, load_documents
 from enterprise_data_intelligence.vector_store import open_index
@@ -41,6 +46,7 @@ def build_server(
     documents: list[Document],
     db_path: Path = DB_PATH,
     model_path: Path = MODEL_PATH,
+    embed: Embed | None = None,
 ) -> MCPServer:
     server = MCPServer(
         "edi",
@@ -89,10 +95,9 @@ def build_server(
         """Predict which department (Finance, HR, IT) should handle a support
         ticket. needs_review=true means low confidence: a human should check."""
         try:
-            model = load_model(model_path)
-        except ValueError as error:
+            return TicketRoute(**classify(load_model(model_path, embed), text))
+        except (ValueError, LLMError) as error:  # missing model or Ollama down
             raise ToolError(str(error)) from error
-        return TicketRoute(**classify(model, text))
 
     @server.resource("edi://documents", mime_type="application/json")
     def list_documents() -> list[dict]:
@@ -120,7 +125,7 @@ def main() -> None:
         OllamaClient() as client,
         open_index(client, chunk_documents(documents), backend) as index,
     ):
-        build_server(index, documents).run("stdio")
+        build_server(index, documents, embed=client.embed).run("stdio")
 
 
 if __name__ == "__main__":

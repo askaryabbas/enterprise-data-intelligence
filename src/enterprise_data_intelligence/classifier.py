@@ -2,11 +2,14 @@
 
 import json
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 import sklearn
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
@@ -21,18 +24,67 @@ from sklearn.pipeline import Pipeline
 from enterprise_data_intelligence.analytics import clean_tickets, load_raw
 from enterprise_data_intelligence.augment import PARAPHRASE_PATH
 from enterprise_data_intelligence.config import DATA_DIR, PROCESSED_DIR
+from enterprise_data_intelligence.llm import DEFAULT_EMBED_MODEL, OllamaClient
 from enterprise_data_intelligence.synthetic import TEMPLATES
 
 MODEL_PATH = PROCESSED_DIR / "models" / "ticket_classifier.joblib"
 TEST_PATH = DATA_DIR / "eval" / "ticket_test.jsonl"
 REVIEW_THRESHOLD = 0.6
+PREFIX = "classification: "  # nomic-embed-text task prefix for classification
+Embed = Callable[[list[str]], np.ndarray]  # texts -> (len(texts), dim) matrix
+EMBED_BATCH = 64  # texts per Ollama request; one huge request can crash the runner
 
 
 def build_pipeline() -> Pipeline:
+    """TF-IDF baseline: offline, but only knows words seen in training."""
     return Pipeline(
         [
             ("tfidf", TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)),
             ("model", LogisticRegression(max_iter=1000)),
+        ]
+    )
+
+
+class CachedEmbedder:
+    """Embeds each distinct text once; CV folds reuse the cached vectors."""
+
+    def __init__(self, embed: Embed, prefix: str = PREFIX) -> None:
+        self.embed, self.prefix = embed, prefix
+        self.cache: dict[str, np.ndarray] = {}
+
+    def __call__(self, texts: list[str]) -> np.ndarray:
+        missing = list(dict.fromkeys(t for t in texts if t not in self.cache))
+        for start in range(0, len(missing), EMBED_BATCH):
+            batch = missing[start : start + EMBED_BATCH]
+            vectors = self.embed([self.prefix + t for t in batch])
+            norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+            vectors = vectors / np.where(norms == 0, 1, norms)  # unit length
+            self.cache.update(zip(batch, vectors))
+        return np.stack([self.cache[t] for t in texts])  # (len(texts), dim)
+
+
+class EmbeddingVectorizer(BaseEstimator, TransformerMixin):
+    """scikit-learn step: list of texts -> matrix of embeddings. Nothing to fit:
+    the embedding model was pretrained, only the classifier on top is trained."""
+
+    def __init__(self, embedder: CachedEmbedder) -> None:
+        self.embedder = embedder
+
+    def fit(self, texts, labels=None) -> "EmbeddingVectorizer":
+        return self
+
+    def transform(self, texts) -> np.ndarray:
+        return self.embedder(list(texts))
+
+
+def embedding_pipeline(
+    embedder: CachedEmbedder, model: LogisticRegression | None = None
+) -> Callable[[], Pipeline]:
+    """Factory for the shipped model: frozen embeddings + logistic regression."""
+    return lambda: Pipeline(
+        [
+            ("embed", EmbeddingVectorizer(embedder)),
+            ("model", model or LogisticRegression(max_iter=1000)),
         ]
     )
 
@@ -133,12 +185,23 @@ def evaluate(tickets: pd.DataFrame) -> dict:
     }
 
 
-def train(tickets: pd.DataFrame, path: Path = MODEL_PATH) -> Pipeline:
-    pipeline = build_pipeline().fit(tickets["text"], tickets["department"])
+def train(
+    tickets: pd.DataFrame,
+    embed: Callable[..., np.ndarray],
+    path: Path = MODEL_PATH,
+    embed_model: str = DEFAULT_EMBED_MODEL,
+) -> Pipeline:
+    """Fit on embeddings and save only the classifier plus how to embed: the
+    embedding function holds an HTTP client and must not be pickled."""
+    embedder = CachedEmbedder(partial(embed, model=embed_model))
+    pipeline = embedding_pipeline(embedder)()
+    pipeline.fit(tickets["text"], tickets["department"])
     path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(
         {
-            "pipeline": pipeline,
+            "classifier": pipeline.named_steps["model"],
+            "embed_model": embed_model,
+            "prefix": PREFIX,
             "sklearn_version": sklearn.__version__,
             "n_samples": len(tickets),
         },
@@ -147,13 +210,23 @@ def train(tickets: pd.DataFrame, path: Path = MODEL_PATH) -> Pipeline:
     return pipeline
 
 
-def load_model(path: Path = MODEL_PATH) -> Pipeline:
+def load_model(path: Path, embed: Callable[..., np.ndarray] | None) -> Pipeline:
+    """Rebuild the pipeline with the caller's embedding function (OllamaClient.embed
+    or a test fake), using the embedding model the classifier was trained on."""
     if not path.exists():
         raise ValueError("ticket classifier missing; run `uv run edi-train` first")
+    if embed is None:
+        raise ValueError("ticket classifier needs the embedding model, none given")
     bundle = joblib.load(path)  # joblib uses pickle: only load files you created
-    if bundle["sklearn_version"] != sklearn.__version__:
-        raise ValueError("classifier was trained with another scikit-learn; retrain")
-    return bundle["pipeline"]
+    if (
+        bundle.get("sklearn_version") != sklearn.__version__
+        or "classifier" not in bundle
+    ):
+        raise ValueError("classifier file is outdated; run `uv run edi-train`")
+    embedder = CachedEmbedder(
+        partial(embed, model=bundle["embed_model"]), bundle["prefix"]
+    )
+    return embedding_pipeline(embedder, bundle["classifier"])()
 
 
 def classify(pipeline: Pipeline, text: str) -> dict:
@@ -183,10 +256,13 @@ def main() -> None:
     print("test tickets: 18 reword known issues, 18 are new issues):")
     table = compare_augmentation(tickets, paraphrases, test)
     print(table.to_string(float_format="{:.3f}".format), "\n")
-    pipeline = train(with_paraphrases(tickets, paraphrases))
-    print(f"saved {MODEL_PATH.relative_to(PROCESSED_DIR.parent.parent)}")
-    for text in ["My refund still has not arrived", "VPN drops every hour"]:
-        print(f"{text!r} -> {classify(pipeline, text)}")
+    print("shipped model: nomic-embed-text features (see edi-compare-features)")
+    with OllamaClient() as client:
+        train(with_paraphrases(tickets, paraphrases), client.embed)
+        print(f"saved {MODEL_PATH.relative_to(PROCESSED_DIR.parent.parent)}")
+        pipeline = load_model(MODEL_PATH, client.embed)
+        for text in ["My refund still has not arrived", "VPN drops every hour"]:
+            print(f"{text!r} -> {classify(pipeline, text)}")
 
 
 if __name__ == "__main__":

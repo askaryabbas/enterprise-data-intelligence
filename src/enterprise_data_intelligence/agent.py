@@ -12,7 +12,12 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError
 
 from enterprise_data_intelligence.analytics import DB_PATH, run_query
-from enterprise_data_intelligence.classifier import MODEL_PATH, classify, load_model
+from enterprise_data_intelligence.classifier import (
+    MODEL_PATH,
+    Embed,
+    classify,
+    load_model,
+)
 from enterprise_data_intelligence.llm import LLMError, Message, OllamaClient
 from enterprise_data_intelligence.models import Document
 from enterprise_data_intelligence.rag import (
@@ -123,6 +128,7 @@ def build_tools(
     db_path: Path = DB_PATH,
     model_path: Path = MODEL_PATH,
     departments: frozenset[str] | None = None,
+    embed: Embed | None = None,
 ) -> dict[str, Tool]:
     """departments comes from the authenticated user, never from the model."""
     counts = Counter(doc.department for doc in documents)
@@ -167,7 +173,7 @@ def build_tools(
             "ticket. Returns department, confidence and needs_review (true = low "
             "confidence, a human should check).",
             TicketArgs,
-            lambda args: classify(load_model(model_path), args.text),
+            lambda args: classify(load_model(model_path, embed), args.text),
         ),
         Tool(
             "calculate_business_metrics",
@@ -276,7 +282,8 @@ def main() -> int:
             OllamaClient() as client,
             open_index(client, chunk_documents(documents), args.backend) as index,
         ):
-            result = run_agent(client, build_tools(index, documents), args.question)
+            tools = build_tools(index, documents, embed=client.embed)
+            result = run_agent(client, tools, args.question)
     except RuntimeError as error:  # database down or index stale
         print(f"error: {error}")
         return 1

@@ -82,7 +82,7 @@ def evaluate_rag(index: Retriever) -> int:
 
 
 def evaluate_agent(client: OllamaClient, index: Retriever, documents) -> int:
-    tools = build_tools(index, documents)
+    tools = build_tools(index, documents, embed=client.embed)
     passed = 0
     for question, required_tools, facts in AGENT_CASES:
         result = run_agent(client, tools, question)

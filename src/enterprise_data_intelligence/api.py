@@ -194,6 +194,7 @@ def create_app(services: Services | None = None) -> FastAPI:
             services.db_path,
             services.model_path,
             departments=user.departments,  # permissions from the key, not the LLM
+            embed=services.client.embed,
         )
         result = run_agent(services.client, tools, body.question)
         return AskResponse(
@@ -210,7 +211,7 @@ def create_app(services: Services | None = None) -> FastAPI:
         body: ClassifyRequest, services: ServicesDep, user: UserDep
     ) -> ClassifyResponse:
         try:
-            model = load_model(services.model_path)
+            model = load_model(services.model_path, services.client.embed)
         except ValueError as error:
             raise HTTPException(status_code=503, detail=str(error)) from error
         return ClassifyResponse(**classify(model, body.text))
