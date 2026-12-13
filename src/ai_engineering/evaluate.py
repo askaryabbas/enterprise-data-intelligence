@@ -48,6 +48,12 @@ AGENT_CASES = [
         {"get_business_data"},
         ("7.3",),
     ),
+    (
+        "Which department should handle this ticket: 'I was charged twice for my "
+        "order'?",
+        {"classify_ticket"},
+        ("finance",),
+    ),
 ]
 
 

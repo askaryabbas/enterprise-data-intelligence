@@ -23,6 +23,7 @@ edi-ask = "ai_engineering.agent:main"
 edi-eval = "ai_engineering.evaluate:main"
 edi-generate = "ai_engineering.synthetic:main"
 edi-analytics = "ai_engineering.analytics:main"
+edi-train = "ai_engineering.classifier:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
