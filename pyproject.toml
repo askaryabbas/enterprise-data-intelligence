@@ -11,6 +11,8 @@ dependencies = [
     "httpx>=0.29.0",
     "numpy>=2.5.5",
     "pandas>=3.1.2",
+    "pgvector>=0.5.1",
+    "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
     "scikit-learn>=1.9.1",
     "torch>=2.15.0",
@@ -24,6 +26,7 @@ edi-eval = "ai_engineering.evaluate:main"
 edi-generate = "ai_engineering.synthetic:main"
 edi-analytics = "ai_engineering.analytics:main"
 edi-train = "ai_engineering.classifier:main"
+edi-index = "ai_engineering.vector_store:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]

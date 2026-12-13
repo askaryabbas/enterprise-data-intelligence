@@ -1,0 +1,73 @@
+"""Integration tests: need `docker compose up -d`; skipped when Postgres is down."""
+
+import uuid
+
+import numpy as np
+import psycopg
+import pytest
+
+from ai_engineering.rag import Chunk
+from ai_engineering.vector_store import DIMENSIONS, PgVectorIndex, connect
+
+WORDS = ["refund", "leave", "vpn", "expense"]
+
+
+class KeywordEmbedder:
+    """Fake embedding model: one dimension per keyword, so results are predictable."""
+
+    def embed(self, texts: list[str]) -> np.ndarray:
+        vectors = np.zeros((len(texts), DIMENSIONS))
+        for row, text in enumerate(texts):
+            for column, word in enumerate(WORDS):
+                vectors[row, column] = text.lower().count(word)
+        return vectors
+
+
+@pytest.fixture
+def conn():
+    try:
+        connection = connect()
+    except psycopg.OperationalError:
+        pytest.skip("Postgres not running; start it with `docker compose up -d`")
+    schema = f"test_{uuid.uuid4().hex[:8]}"  # isolated from the real chunks table
+    connection.execute(f"CREATE SCHEMA {schema}")
+    connection.execute(f"SET search_path TO {schema}, public")
+    connection.commit()
+    yield connection
+    connection.rollback()
+    connection.execute(f"DROP SCHEMA {schema} CASCADE")
+    connection.commit()
+    connection.close()
+
+
+def chunk(doc_id: int, text: str) -> Chunk:
+    return Chunk(doc_id, f"Doc {doc_id}", "HR", text)
+
+
+def test_search_ranks_by_cosine_similarity(conn) -> None:
+    store = PgVectorIndex(KeywordEmbedder(), conn)
+    store.sync([chunk(1, "refund rules"), chunk(2, "leave rules"), chunk(3, "vpn")])
+    hits = store.search("How do I get a refund?", k=2)
+    assert hits[0].chunk.doc_id == 1
+    assert hits[0].score == pytest.approx(1.0)
+    assert hits[1].score == pytest.approx(0.0)  # orthogonal vectors
+
+
+def test_sync_is_idempotent_and_removes_stale_chunks(conn) -> None:
+    store = PgVectorIndex(KeywordEmbedder(), conn)
+    store.sync([chunk(1, "refund"), chunk(2, "leave")])
+    store.sync([chunk(1, "refund"), chunk(2, "leave")])
+    assert conn.execute("SELECT count(*) FROM chunks").fetchone()[0] == 2
+
+    store.sync([chunk(1, "expense")])  # doc 2 deleted, doc 1 changed
+    rows = conn.execute("SELECT doc_id, text FROM chunks").fetchall()
+    assert rows == [(1, "expense")]
+
+
+def test_wrong_embedding_size_is_rejected(conn) -> None:
+    class Small(KeywordEmbedder):
+        def embed(self, texts):
+            return np.ones((len(texts), 3))
+
+    with pytest.raises(ValueError, match="768"):
+        PgVectorIndex(Small(), conn).sync([chunk(1, "refund")])

@@ -1,0 +1,21 @@
+# Local development database: PostgreSQL 17 with the pgvector extension.
+# Start: docker compose up -d   Stop: docker compose down   Wipe data: down -v
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: edi
+      POSTGRES_USER: edi
+      POSTGRES_PASSWORD: ${EDI_DB_PASSWORD:-edi_local_dev}
+    ports:
+      - "127.0.0.1:5433:5432" # localhost only, 5433 avoids clashing with other Postgres
+    volumes:
+      - edi_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edi -d edi"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  edi_pgdata:
