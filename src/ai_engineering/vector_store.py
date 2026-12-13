@@ -2,7 +2,7 @@
 
 import os
 from collections import Counter
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Generator
 from contextlib import contextmanager
 from typing import Literal
 
@@ -153,7 +153,7 @@ def open_index(
     client: OllamaClient,
     chunks: list[Chunk],
     backend: Literal["pgvector", "memory"] = "pgvector",
-) -> Iterator[Retriever]:
+) -> Generator[Retriever]:
     """pgvector reuses stored embeddings; memory re-embeds every run."""
     if backend == "memory":
         yield VectorIndex(client, chunks)

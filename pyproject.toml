@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.168.0",
     "httpx>=0.29.0",
+    "mcp>=2.3.0",
     "numpy>=2.5.5",
     "pandas>=3.1.2",
     "pgvector>=0.5.1",
@@ -30,6 +31,7 @@ edi-analytics = "ai_engineering.analytics:main"
 edi-train = "ai_engineering.classifier:main"
 edi-index = "ai_engineering.vector_store:main"
 edi-api = "ai_engineering.api:main"
+edi-mcp = "ai_engineering.mcp_server:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]

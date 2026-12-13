@@ -1,7 +1,7 @@
 """HTTP API for EDI: search, agent questions, ticket classification and reports."""
 
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -89,7 +89,7 @@ def create_app(services: Services | None = None) -> FastAPI:
     """Build the app; tests pass fake services, production builds real ones."""
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         if services is not None:
             app.state.services = services
             yield
