@@ -10,7 +10,7 @@ import httpx
 import numpy as np
 from pydantic import BaseModel, ValidationError
 
-from ai_engineering.exceptions import EDIError
+from enterprise_data_intelligence.exceptions import EDIError
 
 DEFAULT_URL = os.getenv("EDI_OLLAMA_URL", "http://localhost:11434")
 DEFAULT_MODEL = os.getenv("EDI_CHAT_MODEL", "qwen2.5:7b")

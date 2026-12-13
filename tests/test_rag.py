@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from ai_engineering.models import Document
-from ai_engineering.rag import (
+from enterprise_data_intelligence.models import Document
+from enterprise_data_intelligence.rag import (
     INSUFFICIENT,
     RagAnswer,
     VectorIndex,

@@ -2,8 +2,8 @@ import json
 from collections.abc import Iterator
 from pathlib import Path
 
-from ai_engineering.exceptions import DataLoadError
-from ai_engineering.sources.base import DataSource
+from enterprise_data_intelligence.exceptions import DataLoadError
+from enterprise_data_intelligence.sources.base import DataSource
 
 
 class JSONLSource(DataSource):

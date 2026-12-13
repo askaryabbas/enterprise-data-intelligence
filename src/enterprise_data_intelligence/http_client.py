@@ -3,7 +3,7 @@ import time
 
 import httpx
 
-from ai_engineering.exceptions import DataLoadError
+from enterprise_data_intelligence.exceptions import DataLoadError
 
 RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 

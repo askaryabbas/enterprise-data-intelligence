@@ -11,12 +11,17 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
-from ai_engineering.analytics import DB_PATH, run_query
-from ai_engineering.classifier import MODEL_PATH, classify, load_model
-from ai_engineering.llm import LLMError, Message, OllamaClient
-from ai_engineering.models import Document
-from ai_engineering.rag import Retriever, answer, chunk_documents, load_documents
-from ai_engineering.vector_store import open_index
+from enterprise_data_intelligence.analytics import DB_PATH, run_query
+from enterprise_data_intelligence.classifier import MODEL_PATH, classify, load_model
+from enterprise_data_intelligence.llm import LLMError, Message, OllamaClient
+from enterprise_data_intelligence.models import Document
+from enterprise_data_intelligence.rag import (
+    Retriever,
+    answer,
+    chunk_documents,
+    load_documents,
+)
+from enterprise_data_intelligence.vector_store import open_index
 
 MAX_STEPS = 4  # model turns per question
 MAX_TOOL_CALLS = 6  # total tool executions per question

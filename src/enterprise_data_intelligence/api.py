@@ -17,15 +17,15 @@ from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
-from ai_engineering.agent import build_tools, business_report, run_agent
-from ai_engineering.analytics import DB_PATH
-from ai_engineering.auth import User, hash_key, load_users
-from ai_engineering.classifier import MODEL_PATH, classify, load_model
-from ai_engineering.llm import LLMError, OllamaClient
-from ai_engineering.logging_config import configure_logging
-from ai_engineering.models import Document
-from ai_engineering.rag import Retriever, chunk_documents, load_documents
-from ai_engineering.vector_store import open_index
+from enterprise_data_intelligence.agent import build_tools, business_report, run_agent
+from enterprise_data_intelligence.analytics import DB_PATH
+from enterprise_data_intelligence.auth import User, hash_key, load_users
+from enterprise_data_intelligence.classifier import MODEL_PATH, classify, load_model
+from enterprise_data_intelligence.llm import LLMError, OllamaClient
+from enterprise_data_intelligence.logging_config import configure_logging
+from enterprise_data_intelligence.models import Document
+from enterprise_data_intelligence.rag import Retriever, chunk_documents, load_documents
+from enterprise_data_intelligence.vector_store import open_index
 
 logger = logging.getLogger("edi.api")
 REQUEST_ID = re.compile(r"[A-Za-z0-9-]{1,64}")  # reject log-injection attempts
@@ -232,7 +232,7 @@ def main() -> None:
     configure_logging(os.getenv("EDI_LOG_LEVEL", "INFO"))
     host = os.getenv("EDI_API_HOST", "127.0.0.1")  # 0.0.0.0 only inside a container
     uvicorn.run(
-        "ai_engineering.api:app",
+        "enterprise_data_intelligence.api:app",
         host=host,
         port=8000,
         access_log=False,

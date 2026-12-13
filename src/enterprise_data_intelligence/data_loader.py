@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from ai_engineering.exceptions import DataLoadError
+from enterprise_data_intelligence.exceptions import DataLoadError
 
 
 class DocumentLoader:

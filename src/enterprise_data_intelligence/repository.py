@@ -2,8 +2,8 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from ai_engineering.exceptions import DataSaveError
-from ai_engineering.models import ProcessingResult
+from enterprise_data_intelligence.exceptions import DataSaveError
+from enterprise_data_intelligence.models import ProcessingResult
 
 
 class DocumentRepository:

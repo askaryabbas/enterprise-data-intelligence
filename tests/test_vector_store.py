@@ -6,8 +6,8 @@ import numpy as np
 import psycopg
 import pytest
 
-from ai_engineering.rag import Chunk, VectorIndex
-from ai_engineering.vector_store import (
+from enterprise_data_intelligence.rag import Chunk, VectorIndex
+from enterprise_data_intelligence.vector_store import (
     DIMENSIONS,
     PgVectorIndex,
     connect,

@@ -12,13 +12,13 @@ from mcp.server.mcpserver.exceptions import ResourceNotFoundError, ToolError
 from mcp_types import ToolAnnotations
 from pydantic import Field
 
-from ai_engineering.agent import business_report
-from ai_engineering.analytics import DB_PATH
-from ai_engineering.classifier import MODEL_PATH, classify, load_model
-from ai_engineering.llm import OllamaClient
-from ai_engineering.models import Document
-from ai_engineering.rag import Retriever, chunk_documents, load_documents
-from ai_engineering.vector_store import open_index
+from enterprise_data_intelligence.agent import business_report
+from enterprise_data_intelligence.analytics import DB_PATH
+from enterprise_data_intelligence.classifier import MODEL_PATH, classify, load_model
+from enterprise_data_intelligence.llm import OllamaClient
+from enterprise_data_intelligence.models import Document
+from enterprise_data_intelligence.rag import Retriever, chunk_documents, load_documents
+from enterprise_data_intelligence.vector_store import open_index
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
 Department = Literal["HR", "Finance", "IT"]

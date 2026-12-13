@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ai_engineering.config import RAW_DIR
+from enterprise_data_intelligence.config import RAW_DIR
 
 SEED = 42
 TICKET_COUNT = 240

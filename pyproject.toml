@@ -21,24 +21,21 @@ dependencies = [
 ]
 
 [project.scripts]
-edi-ingest = "ai_engineering.run_ingestion:main"
-edi-batch = "ai_engineering.main:main"
-edi-ask = "ai_engineering.agent:main"
-edi-eval = "ai_engineering.evaluate:main"
-edi-generate = "ai_engineering.synthetic:main"
-edi-analytics = "ai_engineering.analytics:main"
-edi-train = "ai_engineering.classifier:main"
-edi-index = "ai_engineering.vector_store:main"
-edi-api = "ai_engineering.api:main"
-edi-mcp = "ai_engineering.mcp_server:main"
-edi-api-key = "ai_engineering.auth:main"
+edi-ingest = "enterprise_data_intelligence.run_ingestion:main"
+edi-batch = "enterprise_data_intelligence.main:main"
+edi-ask = "enterprise_data_intelligence.agent:main"
+edi-eval = "enterprise_data_intelligence.evaluate:main"
+edi-generate = "enterprise_data_intelligence.synthetic:main"
+edi-analytics = "enterprise_data_intelligence.analytics:main"
+edi-train = "enterprise_data_intelligence.classifier:main"
+edi-index = "enterprise_data_intelligence.vector_store:main"
+edi-api = "enterprise_data_intelligence.api:main"
+edi-mcp = "enterprise_data_intelligence.mcp_server:main"
+edi-api-key = "enterprise_data_intelligence.auth:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"
-
-[tool.uv.build-backend]
-module-name = "ai_engineering"  # import name differs from the distribution name
 
 [dependency-groups]
 dev = [

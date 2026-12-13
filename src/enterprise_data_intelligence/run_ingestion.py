@@ -1,14 +1,14 @@
 import argparse
 
-from ai_engineering.config import PROCESSED_DIR, RAW_DIR
-from ai_engineering.data_processor import DocumentValidator
-from ai_engineering.exceptions import EDIError
-from ai_engineering.sources.api_source import APISource
-from ai_engineering.sources.json_source import JSONSource
-from ai_engineering.sources.jsonl_source import JSONLSource
-from ai_engineering.stream_pipeline import StreamingPipeline
-from ai_engineering.stream_processor import StreamingProcessor
-from ai_engineering.stream_repository import StreamingRepository
+from enterprise_data_intelligence.config import PROCESSED_DIR, RAW_DIR
+from enterprise_data_intelligence.data_processor import DocumentValidator
+from enterprise_data_intelligence.exceptions import EDIError
+from enterprise_data_intelligence.sources.api_source import APISource
+from enterprise_data_intelligence.sources.json_source import JSONSource
+from enterprise_data_intelligence.sources.jsonl_source import JSONLSource
+from enterprise_data_intelligence.stream_pipeline import StreamingPipeline
+from enterprise_data_intelligence.stream_processor import StreamingProcessor
+from enterprise_data_intelligence.stream_repository import StreamingRepository
 
 OUTPUT_DIR = PROCESSED_DIR
 

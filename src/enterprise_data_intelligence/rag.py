@@ -10,9 +10,9 @@ from typing import Protocol
 import numpy as np
 from pydantic import BaseModel, Field
 
-from ai_engineering.config import PROCESSED_DIR
-from ai_engineering.llm import OllamaClient
-from ai_engineering.models import Document
+from enterprise_data_intelligence.config import PROCESSED_DIR
+from enterprise_data_intelligence.llm import OllamaClient
+from enterprise_data_intelligence.models import Document
 
 # nomic-embed-text was trained with these task prefixes; omitting them hurts retrieval.
 DOC_PREFIX, QUERY_PREFIX = "search_document: ", "search_query: "

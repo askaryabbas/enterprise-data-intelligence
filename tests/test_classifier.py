@@ -1,9 +1,14 @@
 import pandas as pd
 import pytest
 
-from ai_engineering.agent import build_tools, execute
-from ai_engineering.classifier import classify, evaluate, load_model, train
-from ai_engineering.synthetic import TEMPLATES
+from enterprise_data_intelligence.agent import build_tools, execute
+from enterprise_data_intelligence.classifier import (
+    classify,
+    evaluate,
+    load_model,
+    train,
+)
+from enterprise_data_intelligence.synthetic import TEMPLATES
 
 
 @pytest.fixture

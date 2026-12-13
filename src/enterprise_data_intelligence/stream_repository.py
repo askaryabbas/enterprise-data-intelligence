@@ -5,8 +5,8 @@ from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from ai_engineering.exceptions import DataSaveError
-from ai_engineering.models import Document, RejectedRecord
+from enterprise_data_intelligence.exceptions import DataSaveError
+from enterprise_data_intelligence.models import Document, RejectedRecord
 
 
 class StreamingRepository:

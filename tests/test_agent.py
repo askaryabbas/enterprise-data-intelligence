@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from ai_engineering.agent import (
+from enterprise_data_intelligence.agent import (
     MAX_STEPS,
     MetricArgs,
     Step,
@@ -11,9 +11,9 @@ from ai_engineering.agent import (
     run_agent,
     verify_citations,
 )
-from ai_engineering.analytics import write_sqlite
-from ai_engineering.llm import ChatResult
-from ai_engineering.models import Document
+from enterprise_data_intelligence.analytics import write_sqlite
+from enterprise_data_intelligence.llm import ChatResult
+from enterprise_data_intelligence.models import Document
 
 DOCS = [
     Document(101, "Leave", "HR", "Employees receive 20 paid leave days annually."),

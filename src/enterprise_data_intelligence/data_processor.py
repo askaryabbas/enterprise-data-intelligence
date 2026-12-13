@@ -1,5 +1,9 @@
-from ai_engineering.exceptions import DocumentValidationError
-from ai_engineering.models import Document, ProcessingResult, RejectedRecord
+from enterprise_data_intelligence.exceptions import DocumentValidationError
+from enterprise_data_intelligence.models import (
+    Document,
+    ProcessingResult,
+    RejectedRecord,
+)
 
 
 class DocumentValidator:

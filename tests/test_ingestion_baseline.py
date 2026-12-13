@@ -26,7 +26,9 @@ def data_dir(tmp_path: Path) -> Path:
 
 @pytest.mark.parametrize("source", ["json", "jsonl"])
 def test_streaming_ingestion(data_dir: Path, source: str) -> None:
-    result = run_module("ai_engineering.run_ingestion", data_dir, "--source", source)
+    result = run_module(
+        "enterprise_data_intelligence.run_ingestion", data_dir, "--source", source
+    )
     assert result.returncode == 0, result.stderr
     assert "Valid: 6" in result.stdout and "Duplicates: 1" in result.stdout
     lines = (data_dir / "processed" / source / "documents.jsonl").read_text()
@@ -35,7 +37,7 @@ def test_streaming_ingestion(data_dir: Path, source: str) -> None:
 
 
 def test_batch_pipeline(data_dir: Path) -> None:
-    result = run_module("ai_engineering.main", data_dir)
+    result = run_module("enterprise_data_intelligence.main", data_dir)
     assert result.returncode == 0, result.stderr
     assert "HR: 3" in result.stdout and "Invalid: 3" in result.stdout
     documents = json.loads((data_dir / "processed" / "documents.json").read_text())

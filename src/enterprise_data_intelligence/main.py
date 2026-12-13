@@ -1,13 +1,13 @@
-from ai_engineering.config import PROCESSED_DIR, RAW_DIR
-from ai_engineering.data_loader import DocumentLoader
-from ai_engineering.data_processor import (
+from enterprise_data_intelligence.config import PROCESSED_DIR, RAW_DIR
+from enterprise_data_intelligence.data_loader import DocumentLoader
+from enterprise_data_intelligence.data_processor import (
     DocumentProcessor,
     DocumentValidator,
     summarize_departments,
 )
-from ai_engineering.exceptions import EDIError
-from ai_engineering.pipeline import IngestionPipeline
-from ai_engineering.repository import DocumentRepository
+from enterprise_data_intelligence.exceptions import EDIError
+from enterprise_data_intelligence.pipeline import IngestionPipeline
+from enterprise_data_intelligence.repository import DocumentRepository
 
 
 def main() -> int:

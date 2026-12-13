@@ -1,7 +1,11 @@
 """Step 1 of RAG: verify retrieval alone, before any LLM generation."""
 
-from ai_engineering.llm import OllamaClient
-from ai_engineering.rag import VectorIndex, chunk_documents, load_documents
+from enterprise_data_intelligence.llm import OllamaClient
+from enterprise_data_intelligence.rag import (
+    VectorIndex,
+    chunk_documents,
+    load_documents,
+)
 
 documents = load_documents()
 chunks = chunk_documents(documents)

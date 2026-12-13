@@ -1,7 +1,7 @@
-from ai_engineering.data_loader import DocumentLoader
-from ai_engineering.data_processor import DocumentProcessor
-from ai_engineering.models import ProcessingResult
-from ai_engineering.repository import DocumentRepository
+from enterprise_data_intelligence.data_loader import DocumentLoader
+from enterprise_data_intelligence.data_processor import DocumentProcessor
+from enterprise_data_intelligence.models import ProcessingResult
+from enterprise_data_intelligence.repository import DocumentRepository
 
 
 class IngestionPipeline:

@@ -3,9 +3,13 @@
 import json
 import time
 
-from ai_engineering.agent import build_tools, run_agent
-from ai_engineering.llm import OllamaClient
-from ai_engineering.rag import VectorIndex, chunk_documents, load_documents
+from enterprise_data_intelligence.agent import build_tools, run_agent
+from enterprise_data_intelligence.llm import OllamaClient
+from enterprise_data_intelligence.rag import (
+    VectorIndex,
+    chunk_documents,
+    load_documents,
+)
 
 QUESTIONS = [
     "How many days do customers have to request a refund?",

@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ai_engineering import analytics, synthetic
+from enterprise_data_intelligence import analytics, synthetic
 
 
 @pytest.fixture

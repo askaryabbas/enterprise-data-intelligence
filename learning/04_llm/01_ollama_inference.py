@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from ai_engineering.llm import LLMError, OllamaClient
+from enterprise_data_intelligence.llm import LLMError, OllamaClient
 
 client = OllamaClient()
 POLICY = "Customers can request a refund within 30 days."

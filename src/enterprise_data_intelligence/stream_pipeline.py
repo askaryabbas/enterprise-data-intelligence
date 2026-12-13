@@ -1,9 +1,9 @@
 from contextlib import closing
 
-from ai_engineering.decorators import measure_time
-from ai_engineering.sources.base import DataSource
-from ai_engineering.stream_processor import StreamingProcessor
-from ai_engineering.stream_repository import StreamingRepository
+from enterprise_data_intelligence.decorators import measure_time
+from enterprise_data_intelligence.sources.base import DataSource
+from enterprise_data_intelligence.stream_processor import StreamingProcessor
+from enterprise_data_intelligence.stream_repository import StreamingRepository
 
 
 class StreamingPipeline:

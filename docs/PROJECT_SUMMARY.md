@@ -22,7 +22,7 @@ interfaces: CLI (edi-ask), FastAPI (api.py), MCP server (mcp_server.py)
 evaluation on labelled questions                       evaluate.py (edi-eval)
 ```
 
-## 2. Application modules (`src/ai_engineering/`)
+## 2. Application modules (`src/enterprise_data_intelligence/`)
 
 | Module | What it does |
 |---|---|

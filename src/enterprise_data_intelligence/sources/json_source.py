@@ -1,8 +1,8 @@
 from collections.abc import Iterator
 from pathlib import Path
 
-from ai_engineering.data_loader import DocumentLoader
-from ai_engineering.sources.base import DataSource
+from enterprise_data_intelligence.data_loader import DocumentLoader
+from enterprise_data_intelligence.sources.base import DataSource
 
 
 class JSONSource(DataSource):

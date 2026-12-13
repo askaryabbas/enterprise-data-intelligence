@@ -1,5 +1,7 @@
 # Local development database: PostgreSQL 17 with the pgvector extension.
 # Start: docker compose up -d   Stop: docker compose down   Wipe data: down -v
+name: enterprise-data-intelligence
+
 services:
   db:
     image: pgvector/pgvector:pg17

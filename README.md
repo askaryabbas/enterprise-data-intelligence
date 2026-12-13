@@ -159,7 +159,7 @@ pgvector service container on every push.
 ## Repository layout
 
 ```text
-src/ai_engineering/   application package and CLI commands (see pyproject.toml scripts)
+src/enterprise_data_intelligence/   application package and CLI commands (see pyproject.toml scripts)
 tests/                pytest suite; tests/fixtures/ holds frozen ingestion data
 learning/             standalone lesson scripts (Python, NumPy/sklearn, PyTorch, LLMs)
 data/raw/             synthetic inputs; data/processed/ is generated and git-ignored

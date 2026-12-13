@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from ai_engineering.config import PROCESSED_DIR, RAW_DIR
+from enterprise_data_intelligence.config import PROCESSED_DIR, RAW_DIR
 
 DB_PATH = PROCESSED_DIR / "edi.db"
 

@@ -6,10 +6,10 @@ import pytest
 from mcp import Client
 from mcp.shared.exceptions import MCPError
 
-from ai_engineering.classifier import train
-from ai_engineering.mcp_server import build_server
-from ai_engineering.models import Document
-from ai_engineering.rag import VectorIndex, chunk_documents
+from enterprise_data_intelligence.classifier import train
+from enterprise_data_intelligence.mcp_server import build_server
+from enterprise_data_intelligence.models import Document
+from enterprise_data_intelligence.rag import VectorIndex, chunk_documents
 
 DOCS = [
     Document(101, "Leave Policy", "HR", "Employees receive 20 leave days."),

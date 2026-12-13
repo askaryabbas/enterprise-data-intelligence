@@ -1,8 +1,11 @@
 from collections.abc import Iterable, Iterator
 
-from ai_engineering.data_processor import DocumentProcessor, DocumentValidator
-from ai_engineering.exceptions import DocumentValidationError
-from ai_engineering.models import Document, RejectedRecord
+from enterprise_data_intelligence.data_processor import (
+    DocumentProcessor,
+    DocumentValidator,
+)
+from enterprise_data_intelligence.exceptions import DocumentValidationError
+from enterprise_data_intelligence.models import Document, RejectedRecord
 
 
 class StreamingProcessor:

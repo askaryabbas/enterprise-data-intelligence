@@ -5,13 +5,13 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from ai_engineering.analytics import write_sqlite
-from ai_engineering.api import Services, create_app
-from ai_engineering.auth import User, hash_key, load_users
-from ai_engineering.classifier import train
-from ai_engineering.llm import ChatResult, LLMError
-from ai_engineering.models import Document
-from ai_engineering.rag import VectorIndex, chunk_documents
+from enterprise_data_intelligence.analytics import write_sqlite
+from enterprise_data_intelligence.api import Services, create_app
+from enterprise_data_intelligence.auth import User, hash_key, load_users
+from enterprise_data_intelligence.classifier import train
+from enterprise_data_intelligence.llm import ChatResult, LLMError
+from enterprise_data_intelligence.models import Document
+from enterprise_data_intelligence.rag import VectorIndex, chunk_documents
 
 DOCS = [
     Document(101, "Leave Policy", "HR", "Employees receive 20 leave days."),

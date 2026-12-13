@@ -2,9 +2,9 @@ from collections.abc import Iterator
 
 import httpx
 
-from ai_engineering.exceptions import DataLoadError
-from ai_engineering.http_client import get_json
-from ai_engineering.sources.base import DataSource
+from enterprise_data_intelligence.exceptions import DataLoadError
+from enterprise_data_intelligence.http_client import get_json
+from enterprise_data_intelligence.sources.base import DataSource
 
 
 class APISource(DataSource):

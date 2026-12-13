@@ -4,7 +4,7 @@ import httpx
 import pytest
 from pydantic import BaseModel
 
-from ai_engineering.llm import LLMError, OllamaClient
+from enterprise_data_intelligence.llm import LLMError, OllamaClient
 
 
 class Answer(BaseModel):

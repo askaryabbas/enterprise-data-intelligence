@@ -10,8 +10,8 @@ import numpy as np
 import psycopg
 from pgvector.psycopg import register_vector
 
-from ai_engineering.llm import OllamaClient
-from ai_engineering.rag import (
+from enterprise_data_intelligence.llm import OllamaClient
+from enterprise_data_intelligence.rag import (
     DOC_PREFIX,
     QUERY_PREFIX,
     Chunk,

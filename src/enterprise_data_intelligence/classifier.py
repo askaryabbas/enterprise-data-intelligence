@@ -16,9 +16,9 @@ from sklearn.model_selection import (
 )
 from sklearn.pipeline import Pipeline
 
-from ai_engineering.analytics import clean_tickets, load_raw
-from ai_engineering.config import PROCESSED_DIR
-from ai_engineering.synthetic import TEMPLATES
+from enterprise_data_intelligence.analytics import clean_tickets, load_raw
+from enterprise_data_intelligence.config import PROCESSED_DIR
+from enterprise_data_intelligence.synthetic import TEMPLATES
 
 MODEL_PATH = PROCESSED_DIR / "models" / "ticket_classifier.joblib"
 REVIEW_THRESHOLD = 0.6
