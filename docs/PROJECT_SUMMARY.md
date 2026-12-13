@@ -73,9 +73,28 @@ leave, 12 weeks) was added on 2026-12-12; ingestion tests use frozen fixtures in
 | Grouped by base sentence (GroupKFold, unseen phrasings) | 0.432 |
 
 The random split leaks near-duplicate sentences into the test folds. Grouped evaluation
-shows the model learned vocabulary from 18 base sentences, not meaning; more varied data
-is the fix. Predictions below 0.6 confidence return `needs_review=true`. The saved model
-records the scikit-learn version and refuses to load under another version.
+shows the model learned vocabulary from 18 base sentences, not meaning. Predictions
+below 0.6 confidence return `needs_review=true`. The saved model records the
+scikit-learn version and refuses to load under another version.
+
+**Data augmentation (2026-12-13).** `augment.py` asked local `qwen2.5:7b` for 10
+paraphrases of each base sentence (structured output validated by Pydantic, fixed seed),
+180 in total, committed as `data/raw/ticket_paraphrases.jsonl` so results reproduce
+without the LLM. An independent test set, `data/eval/ticket_test.jsonl`, was written by
+hand *before* generation: 36 tickets, per department 6 rewording known issues and 6 new
+issues. No exact overlap with the paraphrases (checked in a test).
+
+| Training data | Rows | Unseen template (CV) | Hand-written all | Known issues | New issues |
+|---|---|---|---|---|---|
+| Templates only | 240 | 0.432 | 0.556 | 0.444 | 0.667 |
+| + LLM paraphrases | 420 | 0.462 | 0.750 | 0.667 | 0.833 |
+
+Augmentation fixed 7 hand-written tickets and broke none. It helps most with new wording
+of *known* issues; for issue types absent from training (the grouped CV) it barely moves,
+because paraphrases of a held-out template are excluded from training to avoid leakage.
+Remaining errors are mostly HR vs Finance vocabulary never seen ("vacation", "wife is
+due", "billing statement"). 36 test tickets is small: one ticket is ~0.03, so treat the
+numbers as direction, not precision. The saved model now trains on both sources.
 
 ## 6. Machine learning lessons (learning/02_math_ml)
 
@@ -181,7 +200,8 @@ reported on test so it is not tuned on the data it is judged on.
 
 - 50 retrieval questions over 7 short documents is still small; recall is easy with so
   few candidates. Longer documents and more questions would make it more demanding.
-- Ticket data lacks variety (see section 5); a real dataset or paraphrases are needed.
+- Ticket data is still synthetic: paraphrases help (0.56 -> 0.75 on hand-written tickets)
+  but a real labelled ticket dataset or sentence embeddings would generalize further.
 - Business reports are company-wide totals available to every valid key.
 - One shared database connection (use `psycopg_pool`), no rate limiting or HTTPS; the
   MCP server has no authentication and trusts its local user.

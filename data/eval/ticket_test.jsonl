@@ -1,0 +1,36 @@
+{"text": "The card statement shows the same purchase two times", "department": "Finance", "issue": "known"}
+{"text": "Still waiting for my money back from the cancelled order", "department": "Finance", "issue": "known"}
+{"text": "The bill you sent me has the wrong total", "department": "Finance", "issue": "known"}
+{"text": "Who approves travel cost claims and when do they pay out", "department": "Finance", "issue": "known"}
+{"text": "Can you resend the billing statement for October", "department": "Finance", "issue": "known"}
+{"text": "Transaction declined yet my bank balance went down", "department": "Finance", "issue": "known"}
+{"text": "I was overcharged on my subscription", "department": "Finance", "issue": "new"}
+{"text": "Need a receipt for tax purposes", "department": "Finance", "issue": "new"}
+{"text": "Why was a late fee added to my account", "department": "Finance", "issue": "new"}
+{"text": "The vendor payment has not been processed", "department": "Finance", "issue": "new"}
+{"text": "Please cancel my order and return the funds", "department": "Finance", "issue": "new"}
+{"text": "Our purchase order total does not match the quote", "department": "Finance", "issue": "new"}
+{"text": "I want to book vacation for the last week of July", "department": "HR", "issue": "known"}
+{"text": "I did not receive my salary slip for March", "department": "HR", "issue": "known"}
+{"text": "What time does the induction for new joiners start", "department": "HR", "issue": "known"}
+{"text": "My wife is due in May, what time off can I take", "department": "HR", "issue": "known"}
+{"text": "Is it okay to work from my home office on Fridays", "department": "HR", "issue": "known"}
+{"text": "My bank account changed, where do I send the new details for pay", "department": "HR", "issue": "known"}
+{"text": "How do I report a conflict with my manager", "department": "HR", "issue": "new"}
+{"text": "Where can I find the employee handbook", "department": "HR", "issue": "new"}
+{"text": "I need an employment verification letter", "department": "HR", "issue": "new"}
+{"text": "How do I enroll in the health insurance plan", "department": "HR", "issue": "new"}
+{"text": "Can I change my working hours to start earlier", "department": "HR", "issue": "new"}
+{"text": "What is the process for a promotion review", "department": "HR", "issue": "new"}
+{"text": "The authenticator app rejects my sign-in code", "department": "IT", "issue": "known"}
+{"text": "My computer takes ten minutes to boot", "department": "IT", "issue": "known"}
+{"text": "Remote access tunnel keeps dropping at home", "department": "IT", "issue": "known"}
+{"text": "Locked out of my account, forgot my credentials", "department": "IT", "issue": "known"}
+{"text": "Email client freezes whenever I open it", "department": "IT", "issue": "known"}
+{"text": "Please set up Docker on my machine", "department": "IT", "issue": "known"}
+{"text": "The printer on floor 3 is offline", "department": "IT", "issue": "new"}
+{"text": "My second monitor is not detected", "department": "IT", "issue": "new"}
+{"text": "Wi-Fi in the meeting room is very weak", "department": "IT", "issue": "new"}
+{"text": "I need access to the shared drive", "department": "IT", "issue": "new"}
+{"text": "Teams calls keep cutting out", "department": "IT", "issue": "new"}
+{"text": "My keyboard stopped working", "department": "IT", "issue": "new"}

@@ -1,0 +1,180 @@
+{"department": "Finance", "template": 0, "text": "I have been overcharged on my order."}
+{"department": "Finance", "template": 0, "text": "Could you look into why I was billed twice for my purchase?"}
+{"department": "Finance", "template": 0, "text": "Unfortuantely, my account shows two charges for a single order."}
+{"department": "Finance", "template": 0, "text": "Would you please verify if there was an error in my order payment?"}
+{"department": "Finance", "template": 0, "text": "Receiving double charges for one order is causing me concern."}
+{"department": "Finance", "template": 0, "text": "Is there a mistake in my payment records for this order?"}
+{"department": "Finance", "template": 0, "text": "Can you check if there was a duplicate charge for my order?"}
+{"department": "Finance", "template": 0, "text": "There seems to be an anomaly with my order payment, as it was charged twice."}
+{"department": "Finance", "template": 0, "text": "Could you assist me in resolving this potential double charge issue?"}
+{"department": "Finance", "template": 0, "text": "Should I be expecting a second shipment of my order, or was this a billing error?"}
+{"department": "Finance", "template": 1, "text": "Could you please confirm if my refund has been processed yet?"}
+{"department": "Finance", "template": 1, "text": "I haven't received the refund I was expecting. Could you check?"}
+{"department": "Finance", "template": 1, "text": "Has my refund been credited yet? I haven't received it."}
+{"department": "Finance", "template": 1, "text": "Can you verify if my refund has been sent?"}
+{"department": "Finance", "template": 1, "text": "I'm still waiting for my refund. When can I expect it?"}
+{"department": "Finance", "template": 1, "text": "Could you let me know if my refund has been issued?"}
+{"department": "Finance", "template": 1, "text": "I'm curious if my refund has arrived; I haven't received anything."}
+{"department": "Finance", "template": 1, "text": "Is there any update on my refund status? I haven't heard from you."}
+{"department": "Finance", "template": 1, "text": "I'm still pending the arrival of my refund. Can you provide an update?"}
+{"department": "Finance", "template": 1, "text": "Could you inform me if my refund has been dispatched yet?"}
+{"department": "Finance", "template": 2, "text": "The billing amount seems incorrect."}
+{"department": "Finance", "template": 2, "text": "There appears to be an error with the invoice total."}
+{"department": "Finance", "template": 2, "text": "Could you verify the invoice amount, please?"}
+{"department": "Finance", "template": 2, "text": "The charge on the invoice does not seem accurate."}
+{"department": "Finance", "template": 2, "text": "There might be a mistake in the invoiced amount."}
+{"department": "Finance", "template": 2, "text": "Can you check if the invoice amount is right?"}
+{"department": "Finance", "template": 2, "text": "The invoice amount appears to be off."}
+{"department": "Finance", "template": 2, "text": "Kindly review the invoice amount for accuracy."}
+{"department": "Finance", "template": 2, "text": "The billed amount appears to be incorrect."}
+{"department": "Finance", "template": 2, "text": "Please confirm if the invoice amount is accurate."}
+{"department": "Finance", "template": 3, "text": "Can you let me know when my expense claims will be processed?"}
+{"department": "Finance", "template": 3, "text": "I'm curious about the timeline for my expense reimbursement. Can you provide an update?"}
+{"department": "Finance", "template": 3, "text": "When can I expect my payment for the expenses I submitted?"}
+{"department": "Finance", "template": 3, "text": "Could you please inform me when my expense report will be settled?"}
+{"department": "Finance", "template": 3, "text": "Is there an estimated timeframe for when my expense reimbursement will be disbursed?"}
+{"department": "Finance", "template": 3, "text": "Could you give me an idea of when I can expect payment for my recent expenses?"}
+{"department": "Finance", "template": 3, "text": "I'd like to know when my submitted expenses will be reimbursed."}
+{"department": "Finance", "template": 3, "text": "Can you tell me the expected date for my expense reimbursement?"}
+{"department": "Finance", "template": 3, "text": "Please update me on the status of my expense reimbursement payment."}
+{"department": "Finance", "template": 3, "text": "Will my expense claims be paid out in the near future?"}
+{"department": "Finance", "template": 4, "text": "Could you provide me with a duplicate of the invoice from the previous month?"}
+{"department": "Finance", "template": 4, "text": "I'm requesting a duplicate of the invoice for the last month, please."}
+{"department": "Finance", "template": 4, "text": "Can you send over a copy of the invoice from the past month?"}
+{"department": "Finance", "template": 4, "text": "I need an additional copy of the invoice from last month."}
+{"department": "Finance", "template": 4, "text": "Please send a duplicate of the invoice for the preceding month."}
+{"department": "Finance", "template": 4, "text": "I require a duplicate of the invoice from the previous billing cycle."}
+{"department": "Finance", "template": 4, "text": "Could you please provide a copy of the invoice from the last calendar month?"}
+{"department": "Finance", "template": 4, "text": "I'm in need of a duplicate of the invoice from the last billing period."}
+{"department": "Finance", "template": 4, "text": "Kindly send a copy of the invoice from the month that just passed."}
+{"department": "Finance", "template": 4, "text": "I would appreciate a duplicate of the invoice for the recently concluded month."}
+{"department": "Finance", "template": 5, "text": "Unfortunately, my payment was declined, but the funds were still debited."}
+{"department": "Finance", "template": 5, "text": "I tried to pay, but the transaction failed, yet the amount was taken out."}
+{"department": "Finance", "template": 5, "text": "The payment process did not go through, yet the charge was applied."}
+{"department": "Finance", "template": 5, "text": "Despite the payment not going through, the funds were subtracted from my account."}
+{"department": "Finance", "template": 5, "text": "I encountered an issue with my payment, though the money was taken away."}
+{"department": "Finance", "template": 5, "text": "The payment attempt failed, but the amount was indeed deducted."}
+{"department": "Finance", "template": 5, "text": "My payment was rejected, but the funds were still removed from my account."}
+{"department": "Finance", "template": 5, "text": "I was unable to complete the payment, but the money was taken out."}
+{"department": "Finance", "template": 5, "text": "The payment attempt was unsuccessful, but the transaction was still processed."}
+{"department": "Finance", "template": 5, "text": "The payment couldn't go through, but the funds were deducted from my account."}
+{"department": "HR", "template": 0, "text": "Could you guide me on the process of requesting annual leave?"}
+{"department": "HR", "template": 0, "text": "I'm looking for instructions on how to submit my annual leave request."}
+{"department": "HR", "template": 0, "text": "How can I go about applying for my annual vacation time?"}
+{"department": "HR", "template": 0, "text": "Can you explain the procedure for taking annual leave?"}
+{"department": "HR", "template": 0, "text": "What steps should I follow to apply for my annual holiday?"}
+{"department": "HR", "template": 0, "text": "Could you provide me with the details on how to apply for annual leave?"}
+{"department": "HR", "template": 0, "text": "How do I properly request a period of annual leave?"}
+{"department": "HR", "template": 0, "text": "Can you clarify the steps involved in applying for annual leave?"}
+{"department": "HR", "template": 0, "text": "I need assistance with the process of requesting time off for annual leave."}
+{"department": "HR", "template": 0, "text": "Could you outline the necessary procedures for applying for annual leave?"}
+{"department": "HR", "template": 1, "text": "I'm noticing that my pay statement is absent for this month."}
+{"department": "HR", "template": 1, "text": "Could you please confirm if my pay stub is available for the current month?"}
+{"department": "HR", "template": 1, "text": "I can't find my monthly pay record. Can you assist with that?"}
+{"department": "HR", "template": 1, "text": "It seems my monthly earnings statement is missing. Is there any chance you could help me locate it?"}
+{"department": "HR", "template": 1, "text": "I haven't received my monthly paycheck details. Could someone check if there's an issue?"}
+{"department": "HR", "template": 1, "text": "The monthly payroll report is not showing up. Could you verify the status?"}
+{"department": "HR", "template": 1, "text": "I\u2019m missing my monthly pay slip. Could you provide any insight into this?"}
+{"department": "HR", "template": 1, "text": "Can you help me track down my missing monthly payroll document?"}
+{"department": "HR", "template": 1, "text": "Is it possible that my monthly pay slip might be delayed or misplaced?"}
+{"department": "HR", "template": 1, "text": "I haven't received my monthly payment summary. Is there any chance you could check on it?"}
+{"department": "HR", "template": 2, "text": "Can you tell me when the upcoming employee orientation is scheduled?"}
+{"department": "HR", "template": 2, "text": "When does the orientation for new hires take place?"}
+{"department": "HR", "template": 2, "text": "Could you provide the date for the next employee onboarding session?"}
+{"department": "HR", "template": 2, "text": "When is the orientation program for new employees happening?"}
+{"department": "HR", "template": 2, "text": "What's the schedule for the next orientation event for new team members?"}
+{"department": "HR", "template": 2, "text": "When should I expect the orientation for new employees to start?"}
+{"department": "HR", "template": 2, "text": "When is the orientation program for new staff members set for?"}
+{"department": "HR", "template": 2, "text": "Could you give me the date for the new hire orientation?"}
+{"department": "HR", "template": 2, "text": "When is the next session for employee orientation?"}
+{"department": "HR", "template": 2, "text": "When does the onboarding training for new employees begin?"}
+{"department": "HR", "template": 3, "text": "Could you provide guidance on parental leave procedures?"}
+{"department": "HR", "template": 3, "text": "I'm seeking information regarding my eligibility for parental leave."}
+{"department": "HR", "template": 3, "text": "Do you have any details on how to apply for parental leave?"}
+{"department": "HR", "template": 3, "text": "Can you help me understand the process for taking parental leave?"}
+{"department": "HR", "template": 3, "text": "Need assistance with the requirements for parental leave."}
+{"department": "HR", "template": 3, "text": "Looking for clarification on the rules for parental leave."}
+{"department": "HR", "template": 3, "text": "Can you assist with the specifics of parental leave?"}
+{"department": "HR", "template": 3, "text": "Could you explain the steps involved in applying for parental leave?"}
+{"department": "HR", "template": 3, "text": "Seeking details on the policy for parental leave."}
+{"department": "HR", "template": 3, "text": "Is there any information available on taking parental leave?"}
+{"department": "HR", "template": 4, "text": "What is the maximum number of days I can work remotely each week?"}
+{"department": "HR", "template": 4, "text": "Could you clarify my policy on remote work days?"}
+{"department": "HR", "template": 4, "text": "How many flexible work-from-home days do I have access to?"}
+{"department": "HR", "template": 4, "text": "Can you tell me how many remote work options I have?"}
+{"department": "HR", "template": 4, "text": "Is there a limit to the number of days I can work remotely?"}
+{"department": "HR", "template": 4, "text": "How many days am I permitted to work from home?"}
+{"department": "HR", "template": 4, "text": "Can you specify the number of days I can work remotely?"}
+{"department": "HR", "template": 4, "text": "Are there any restrictions on the number of days I can work from home?"}
+{"department": "HR", "template": 4, "text": "Could you inform me about the number of remote working days allowed?"}
+{"department": "HR", "template": 4, "text": "May I know how many days I can opt to work remotely?"}
+{"department": "HR", "template": 5, "text": "Could you please revise my banking information for payroll purposes?"}
+{"department": "HR", "template": 5, "text": "Kindly update my financial details to ensure accurate salary processing."}
+{"department": "HR", "template": 5, "text": "Hi, can you make sure my bank account info is current for my salary?"}
+{"department": "HR", "template": 5, "text": "I need to ensure my bank details are correctly recorded for my salary payments. Could you please update them?"}
+{"department": "HR", "template": 5, "text": "Please adjust my banking information to reflect the most recent details for salary."}
+{"department": "HR", "template": 5, "text": "Could you ensure that my banking information is up to date for salary processing?"}
+{"department": "HR", "template": 5, "text": "Could you please correct my bank details for salary purposes?"}
+{"department": "HR", "template": 5, "text": "May I ask you to update my bank information for salary processing?"}
+{"department": "HR", "template": 5, "text": "Could you please verify and update my bank account information for salary?"}
+{"department": "HR", "template": 5, "text": "Kindly update my banking information to ensure my salary is processed correctly."}
+{"department": "IT", "template": 0, "text": "Encountering issues with the MFA authentication code, I am unable to access my account."}
+{"department": "IT", "template": 0, "text": "I am struggling to log in due to the MFA code not verifying properly."}
+{"department": "IT", "template": 0, "text": "The MFA verification is failing, preventing me from logging in."}
+{"department": "IT", "template": 0, "text": "I am unable to sign in because my MFA code is not working."}
+{"department": "IT", "template": 0, "text": "The MFA authentication is not successful, and I am locked out of my account."}
+{"department": "IT", "template": 0, "text": "The MFA process is not completing, so I cannot log in."}
+{"department": "IT", "template": 0, "text": "I am having trouble logging in as the MFA code is invalid."}
+{"department": "IT", "template": 0, "text": "Login attempts are failing because the MFA code is not being accepted."}
+{"department": "IT", "template": 0, "text": "The MFA code is incorrect, and I am unable to access my account."}
+{"department": "IT", "template": 0, "text": "Login is impossible because the MFA authentication is failing."}
+{"department": "IT", "template": 1, "text": "My computer seems to be running quite sluggish recently."}
+{"department": "IT", "template": 1, "text": "I've noticed a significant decrease in my laptop's performance lately."}
+{"department": "IT", "template": 1, "text": "The speed of my work machine has been considerably reduced."}
+{"department": "IT", "template": 1, "text": "My desktop isn't responding as quickly as it should be."}
+{"department": "IT", "template": 1, "text": "The computer I use for work is experiencing noticeable lag."}
+{"department": "IT", "template": 1, "text": "I'm encountering a significant slowdown on my work laptop."}
+{"department": "IT", "template": 1, "text": "My laptop feels like it's moving at a snail's pace these days."}
+{"department": "IT", "template": 1, "text": "I've been having trouble with my computer's responsiveness."}
+{"department": "IT", "template": 1, "text": "The computer I rely on for work has become notably slower."}
+{"department": "IT", "template": 1, "text": "I'm facing issues with my laptop's performance lately."}
+{"department": "IT", "template": 2, "text": "I'm having trouble establishing a connection to the company's network via the VPN from my home."}
+{"department": "IT", "template": 2, "text": "Can you assist me with the issue of my VPN not working properly from my residential location?"}
+{"department": "IT", "template": 2, "text": "There seems to be a problem with the VPN connection from my home; could you help resolve this?"}
+{"department": "IT", "template": 2, "text": "I'm experiencing difficulties with the company's VPN not linking up from my home internet. Any guidance would be appreciated."}
+{"department": "IT", "template": 2, "text": "The VPN is failing to connect when I try to do so from my home; can you troubleshoot this for me?"}
+{"department": "IT", "template": 2, "text": "Could you please assist me with the ongoing issue of my inability to connect to the office network through the company's VPN at home?"}
+{"department": "IT", "template": 2, "text": "There's an issue with the VPN connection from my home. Is there anything specific I should check or steps I should follow?"}
+{"department": "IT", "template": 2, "text": "I am encountering issues with the company's VPN not connecting from my home. Could you provide some troubleshooting tips?"}
+{"department": "IT", "template": 2, "text": "I've been unable to connect to the corporate network via the company's VPN from my home. Do you have any suggestions?"}
+{"department": "IT", "template": 2, "text": "The connection to the company's network via the VPN is not working from my home. Can you help resolve this issue?"}
+{"department": "IT", "template": 3, "text": "Could you please assist with resetting my login credentials?"}
+{"department": "IT", "template": 3, "text": "I require a new password to access my account."}
+{"department": "IT", "template": 3, "text": "Please help me to reset the password for my user profile."}
+{"department": "IT", "template": 3, "text": "I am in need of a password reset service."}
+{"department": "IT", "template": 3, "text": "Can you please facilitate a password reset for my account?"}
+{"department": "IT", "template": 3, "text": "I'm having trouble with my password and need a new one."}
+{"department": "IT", "template": 3, "text": "Could you assist me with updating my account password?"}
+{"department": "IT", "template": 3, "text": "I'm unable to log in due to a lost password; can you help?"}
+{"department": "IT", "template": 3, "text": "I need assistance with generating a new password for my account."}
+{"department": "IT", "template": 3, "text": "Please reset my password as I am unable to access my account."}
+{"department": "IT", "template": 4, "text": "I'm having trouble with Outlook crashing upon opening."}
+{"department": "IT", "template": 4, "text": "Every time I start Outlook, it crashes unexpectedly."}
+{"department": "IT", "template": 4, "text": "Could you help me resolve the issue where Outlook fails to launch properly?"}
+{"department": "IT", "template": 4, "text": "Outlook frequently crashes right after I launch it; any advice?"}
+{"department": "IT", "template": 4, "text": "Upon opening, Outlook consistently crashes. What can I do about this?"}
+{"department": "IT", "template": 4, "text": "Troubleshooting: Why does Outlook crash each time I try to open it?"}
+{"department": "IT", "template": 4, "text": "I keep experiencing crashes when I attempt to start Outlook. How can I fix this?"}
+{"department": "IT", "template": 4, "text": "Outlook fails to run properly upon launch. Is there a solution for this problem?"}
+{"department": "IT", "template": 4, "text": "Could someone assist me with the frequent crashes I encounter when starting Outlook?"}
+{"department": "IT", "template": 4, "text": "Outlook crashes immediately when I try to launch it. Any suggestions on how to resolve this?"}
+{"department": "IT", "template": 5, "text": "Could you please assist in installing Python on my computer?"}
+{"department": "IT", "template": 5, "text": "I need Python installed on my work station, can you help?"}
+{"department": "IT", "template": 5, "text": "Installation of Python is required on my workstation; could you please do this?"}
+{"department": "IT", "template": 5, "text": "My workstation needs Python installed. Could you please take care of this?"}
+{"department": "IT", "template": 5, "text": "I need to have Python set up on my workstation. Can you please install it?"}
+{"department": "IT", "template": 5, "text": "I'm in need of Python on my workstation. Could you please assist with the installation?"}
+{"department": "IT", "template": 5, "text": "It would be great if Python could be installed on my workstation. Could you help?"}
+{"department": "IT", "template": 5, "text": "Could you please ensure that Python is installed on my workstation?"}
+{"department": "IT", "template": 5, "text": "Installation of Python on my workstation is needed. Can you please install it?"}
+{"department": "IT", "template": 5, "text": "I require Python to be installed on my workstation. Could you please assist with this?"}

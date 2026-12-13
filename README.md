@@ -152,8 +152,9 @@ pgvector service container on every push.
 ## Limitations
 
 - Synthetic data and small evaluation sets (50 retrieval, 9 RAG, 8 agent questions).
-- The ticket classifier scores 1.00 on a random split but 0.43 on unseen phrasings: the
-  generator uses 18 base sentences, so it learned vocabulary, not meaning.
+- The ticket classifier is trained on 18 synthetic base sentences plus 180 LLM
+  paraphrases: 0.75 accuracy on 36 hand-written held-out tickets (0.56 without
+  paraphrases), 0.46 on issue types it has never seen.
 - Single database connection, no rate limiting or HTTPS; the MCP server trusts its local
   user. Not production-ready.
 
