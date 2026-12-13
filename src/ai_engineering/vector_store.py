@@ -2,6 +2,9 @@
 
 import os
 from collections import Counter
+from collections.abc import Collection, Iterator
+from contextlib import contextmanager
+from typing import Literal
 
 import numpy as np
 import psycopg
@@ -13,6 +16,7 @@ from ai_engineering.rag import (
     QUERY_PREFIX,
     Chunk,
     Hit,
+    Retriever,
     VectorIndex,
     chunk_documents,
     load_documents,
@@ -50,17 +54,41 @@ SET title = EXCLUDED.title, department = EXCLUDED.department,
 SEARCH = """
 SELECT doc_id, title, department, text, 1 - (embedding <=> %(q)s) AS score
 FROM chunks
+WHERE %(departments)s::text[] IS NULL OR department = ANY(%(departments)s::text[])
 ORDER BY embedding <=> %(q)s
 LIMIT %(k)s
 """
 
 
+class StaleIndexError(RuntimeError):
+    """Stored chunks differ from the current documents."""
+
+
 def connect(url: str = DATABASE_URL) -> psycopg.Connection:
     conn = psycopg.connect(url, connect_timeout=5)
     conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
+    conn.execute("SET hnsw.iterative_scan = strict_order")  # keep k rows when filtering
     conn.commit()
     register_vector(conn)  # numpy arrays <-> vector columns
     return conn
+
+
+def chunk_rows(chunks: list[Chunk]) -> list[tuple[int, int, str, str, str]]:
+    """(doc_id, chunk_index, title, department, text): one row per chunk."""
+    positions: Counter[int] = Counter()
+    rows = []
+    for chunk in chunks:
+        rows.append(
+            (
+                chunk.doc_id,
+                positions[chunk.doc_id],
+                chunk.title,
+                chunk.department,
+                chunk.text,
+            )
+        )
+        positions[chunk.doc_id] += 1
+    return rows
 
 
 class PgVectorIndex:
@@ -79,20 +107,10 @@ class PgVectorIndex:
         vectors = normalize(self.client.embed([DOC_PREFIX + c.text for c in chunks]))
         if vectors.shape != (len(chunks), DIMENSIONS):
             raise ValueError(f"expected {DIMENSIONS}-d embeddings, got {vectors.shape}")
-        positions: Counter[int] = Counter()
-        rows = []
-        for chunk, vector in zip(chunks, vectors, strict=True):
-            rows.append(
-                (
-                    chunk.doc_id,
-                    positions[chunk.doc_id],
-                    chunk.title,
-                    chunk.department,
-                    chunk.text,
-                    vector,
-                )
-            )
-            positions[chunk.doc_id] += 1
+        rows = [
+            (*row, vector)
+            for row, vector in zip(chunk_rows(chunks), vectors, strict=True)
+        ]
         keys = [(row[0], row[1]) for row in rows]
         with self.conn.transaction(), self.conn.cursor() as cursor:  # all or nothing
             cursor.executemany(UPSERT, rows)
@@ -103,18 +121,57 @@ class PgVectorIndex:
             )
         return len(rows)
 
-    def search(self, query: str, k: int = 3) -> list[Hit]:
+    def is_current(self, chunks: list[Chunk]) -> bool:
+        """True when the table holds exactly these chunks (no re-embedding needed)."""
+        stored = self.conn.execute(
+            "SELECT doc_id, chunk_index, title, department, text FROM chunks"
+        ).fetchall()
+        self.conn.commit()
+        return set(stored) == set(chunk_rows(chunks))
+
+    def search(
+        self, query: str, k: int = 3, departments: Collection[str] | None = None
+    ) -> list[Hit]:
         if not query.strip():
             raise ValueError("query must not be empty")
         if k < 1:
             raise ValueError("k must be >= 1")
         vector = normalize(self.client.embed([QUERY_PREFIX + query])[0])
-        rows = self.conn.execute(SEARCH, {"q": vector, "k": k}).fetchall()
+        allowed = list(departments) if departments is not None else None
+        rows = self.conn.execute(
+            SEARCH, {"q": vector, "k": k, "departments": allowed}
+        ).fetchall()
         self.conn.commit()  # end the read transaction
         return [
             Hit(Chunk(doc_id, title, department, text), float(score))
             for doc_id, title, department, text, score in rows
         ]
+
+
+@contextmanager
+def open_index(
+    client: OllamaClient,
+    chunks: list[Chunk],
+    backend: Literal["pgvector", "memory"] = "pgvector",
+) -> Iterator[Retriever]:
+    """pgvector reuses stored embeddings; memory re-embeds every run."""
+    if backend == "memory":
+        yield VectorIndex(client, chunks)
+        return
+    try:
+        conn = connect()
+    except psycopg.OperationalError as error:
+        raise RuntimeError(
+            "Postgres unreachable; run `docker compose up -d --wait` "
+            "or use --backend memory"
+        ) from error
+    with conn:
+        store = PgVectorIndex(client, conn)
+        if not store.is_current(chunks):
+            raise StaleIndexError(
+                "pgvector index is out of date; run `uv run edi-index`"
+            )
+        yield store
 
 
 def main() -> None:
@@ -125,7 +182,11 @@ def main() -> None:
         "How many remote work days are allowed?",
         "What is the pet insurance policy?",
     ]
-    with OllamaClient() as client, connect() as conn:
+    try:
+        conn = connect()
+    except psycopg.OperationalError:
+        raise SystemExit("Postgres unreachable; run `docker compose up -d --wait`")
+    with OllamaClient() as client, conn:
         store = PgVectorIndex(client, conn)
         print(f"synced {store.sync(chunks)} chunks into Postgres")
         memory = VectorIndex(client, chunks)

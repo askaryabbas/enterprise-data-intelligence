@@ -6,8 +6,13 @@ import numpy as np
 import psycopg
 import pytest
 
-from ai_engineering.rag import Chunk
-from ai_engineering.vector_store import DIMENSIONS, PgVectorIndex, connect
+from ai_engineering.rag import Chunk, VectorIndex
+from ai_engineering.vector_store import (
+    DIMENSIONS,
+    PgVectorIndex,
+    connect,
+    open_index,
+)
 
 WORDS = ["refund", "leave", "vpn", "expense"]
 
@@ -40,8 +45,8 @@ def conn():
     connection.close()
 
 
-def chunk(doc_id: int, text: str) -> Chunk:
-    return Chunk(doc_id, f"Doc {doc_id}", "HR", text)
+def chunk(doc_id: int, text: str, department: str = "HR") -> Chunk:
+    return Chunk(doc_id, f"Doc {doc_id}", department, text)
 
 
 def test_search_ranks_by_cosine_similarity(conn) -> None:
@@ -71,3 +76,26 @@ def test_wrong_embedding_size_is_rejected(conn) -> None:
 
     with pytest.raises(ValueError, match="768"):
         PgVectorIndex(Small(), conn).sync([chunk(1, "refund")])
+
+
+def test_department_filter_limits_results(conn) -> None:
+    store = PgVectorIndex(KeywordEmbedder(), conn)
+    store.sync([chunk(1, "refund", "Finance"), chunk(2, "refund leave", "HR")])
+    hits = store.search("refund", k=5, departments={"HR"})
+    assert [hit.chunk.doc_id for hit in hits] == [2]
+    assert store.search("refund", k=5, departments=set()) == []  # no access, no data
+
+
+def test_is_current_detects_changed_documents(conn) -> None:
+    store = PgVectorIndex(KeywordEmbedder(), conn)
+    chunks = [chunk(1, "refund"), chunk(2, "leave")]
+    store.sync(chunks)
+    assert store.is_current(chunks)
+    assert not store.is_current([chunk(1, "refund"), chunk(2, "leave changed")])
+    assert not store.is_current(chunks[:1])
+
+
+def test_memory_backend_needs_no_database() -> None:
+    with open_index(KeywordEmbedder(), [chunk(1, "vpn")], "memory") as index:
+        assert isinstance(index, VectorIndex)
+        assert index.search("vpn", k=1)[0].chunk.doc_id == 1

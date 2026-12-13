@@ -15,7 +15,8 @@ from ai_engineering.analytics import DB_PATH, run_query
 from ai_engineering.classifier import MODEL_PATH, classify, load_model
 from ai_engineering.llm import LLMError, Message, OllamaClient
 from ai_engineering.models import Document
-from ai_engineering.rag import VectorIndex, answer, chunk_documents, load_documents
+from ai_engineering.rag import Retriever, answer, chunk_documents, load_documents
+from ai_engineering.vector_store import open_index
 
 MAX_STEPS = 4  # model turns per question
 MAX_TOOL_CALLS = 6  # total tool executions per question
@@ -112,7 +113,7 @@ def business_report(report: str, db_path: Path) -> dict:
 
 
 def build_tools(
-    index: VectorIndex,
+    index: Retriever,
     documents: list[Document],
     db_path: Path = DB_PATH,
     model_path: Path = MODEL_PATH,
@@ -258,11 +259,18 @@ def run_agent(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Ask the EDI agent a question")
     parser.add_argument("question")
+    parser.add_argument("--backend", choices=["pgvector", "memory"], default="pgvector")
     args = parser.parse_args()
     documents = load_documents()
-    with OllamaClient() as client:
-        tools = build_tools(VectorIndex(client, chunk_documents(documents)), documents)
-        result = run_agent(client, tools, args.question)
+    try:
+        with (
+            OllamaClient() as client,
+            open_index(client, chunk_documents(documents), args.backend) as index,
+        ):
+            result = run_agent(client, build_tools(index, documents), args.question)
+    except RuntimeError as error:  # database down or index stale
+        print(f"error: {error}")
+        return 1
     for step in result.steps:
         outcome = step.error or json.dumps(step.output)[:160]
         print(f"[tool] {step.tool}({json.dumps(step.arguments)}) -> {outcome}")

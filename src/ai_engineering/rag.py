@@ -4,6 +4,7 @@ import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Protocol
 
 import numpy as np
 from pydantic import BaseModel, Field
@@ -33,6 +34,14 @@ class Chunk:
 class Hit:
     chunk: Chunk
     score: float
+
+
+class Retriever(Protocol):
+    """Anything with an LLM client and search(): in-memory NumPy or pgvector."""
+
+    client: OllamaClient
+
+    def search(self, query: str, k: int = 3) -> list[Hit]: ...
 
 
 class RagAnswer(BaseModel):
@@ -106,7 +115,7 @@ def build_prompt(question: str, hits: list[Hit]) -> list[dict[str, str]]:
 
 
 def answer(
-    index: VectorIndex, question: str, k: int = 3, min_score: float = MIN_SCORE
+    index: Retriever, question: str, k: int = 3, min_score: float = MIN_SCORE
 ) -> tuple[RagAnswer, list[Hit]]:
     if not -1.0 <= min_score <= 1.0:
         raise ValueError("min_score must be a cosine value in [-1, 1]")

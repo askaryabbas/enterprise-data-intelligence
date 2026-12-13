@@ -1,10 +1,12 @@
 """Evaluate RAG and the agent against labelled questions using the real local models."""
 
+import argparse
 import time
 
 from ai_engineering.agent import build_tools, run_agent
 from ai_engineering.llm import OllamaClient
-from ai_engineering.rag import VectorIndex, answer, chunk_documents, load_documents
+from ai_engineering.rag import Retriever, answer, chunk_documents, load_documents
+from ai_engineering.vector_store import open_index
 
 # (question, expected source id or None for "must refuse", acceptable facts)
 RAG_CASES = [
@@ -57,7 +59,7 @@ AGENT_CASES = [
 ]
 
 
-def evaluate_rag(index: VectorIndex) -> int:
+def evaluate_rag(index: Retriever) -> int:
     passed = 0
     for question, expected_id, facts in RAG_CASES:
         result, hits = answer(index, question)
@@ -74,7 +76,7 @@ def evaluate_rag(index: VectorIndex) -> int:
     return passed
 
 
-def evaluate_agent(client: OllamaClient, index: VectorIndex, documents) -> int:
+def evaluate_agent(client: OllamaClient, index: Retriever, documents) -> int:
     tools = build_tools(index, documents)
     passed = 0
     for question, required_tools, facts in AGENT_CASES:
@@ -89,14 +91,23 @@ def evaluate_agent(client: OllamaClient, index: VectorIndex, documents) -> int:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Evaluate EDI RAG and agent")
+    parser.add_argument("--backend", choices=["pgvector", "memory"], default="pgvector")
+    args = parser.parse_args()
     started = time.perf_counter()
     documents = load_documents()
-    with OllamaClient() as client:
-        index = VectorIndex(client, chunk_documents(documents))
-        print("RAG evaluation")
-        rag = evaluate_rag(index)
-        print("Agent evaluation")
-        agent = evaluate_agent(client, index, documents)
+    try:
+        with (
+            OllamaClient() as client,
+            open_index(client, chunk_documents(documents), args.backend) as index,
+        ):
+            print(f"RAG evaluation ({args.backend})")
+            rag = evaluate_rag(index)
+            print("Agent evaluation")
+            agent = evaluate_agent(client, index, documents)
+    except RuntimeError as error:
+        print(f"error: {error}")
+        return 1
     total = len(RAG_CASES) + len(AGENT_CASES)
     print(
         f"\nRAG {rag}/{len(RAG_CASES)} | Agent {agent}/{len(AGENT_CASES)} | "
