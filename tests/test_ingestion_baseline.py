@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw"
+RAW_DIR = Path(__file__).resolve().parent / "fixtures" / "raw"
 EXPECTED_IDS = [101, 102, 103, 104, 107, 108]
 
 

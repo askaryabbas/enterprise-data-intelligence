@@ -14,13 +14,14 @@ RAG_CASES = [
     ("What is the deadline for submitting expenses?", 107, ("15",)),
     ("Is multi-factor authentication required?", 103, ("mandatory", "required", "yes")),
     ("What must new employees complete?", 108, ("orientation",)),
-    ("What is the maternity leave policy?", None, ()),
+    ("What is the maternity leave policy?", 110, ("12 weeks",)),
+    ("What is the pet insurance policy?", None, ()),
     ("What is the capital of France?", None, ()),
 ]
 
 # (question, tools that must be used, facts the answer must contain)
 AGENT_CASES = [
-    ("How many HR documents do we have?", {"get_department_document_count"}, ("3",)),
+    ("How many HR documents do we have?", {"get_department_document_count"}, ("4",)),
     ("What is the refund window?", {"search_documents"}, ("30",)),
     (
         "Revenue went from 1200 to 1500. What is the percentage growth?",
@@ -33,7 +34,7 @@ AGENT_CASES = [
         ("2", "15"),
     ),
     (
-        "What is the maternity leave policy?",
+        "What is the pet insurance policy?",
         {"search_documents"},
         ("enough information",),
     ),

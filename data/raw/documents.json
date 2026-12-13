@@ -59,5 +59,11 @@
         "title": "Invalid ID Document",
         "department": "IT",
         "content": "This record has an invalid ID type."
+    },
+    {
+        "id": 110,
+        "title": "Parental Leave Policy",
+        "department": "HR",
+        "content": "Employees receive 12 weeks of paid parental leave."
     }
 ]
