@@ -1,0 +1,244 @@
+ticket_id,created_at,department,priority,channel,status,resolution_hours,text
+1,2026-04-03,Finance,high,email,closed,5.5,Urgent: When will my expense reimbursement be paid please help.
+2,2026-03-23,IT,high,chat,closed,10.8,"Hello team, I need a password reset."
+3,2026-01-13,Finance,medium,CHAT ,closed,17.3,"Hello team, My payment failed but money was deducted"
+4,2026-05-15,HR,low, Email,closed,52.4,Quick question: How many remote work days am I allowed Thanks.
+5,2026-03-25,IT,low,email,closed,62.3,Urgent: The VPN is not connecting from home since yesterday.
+6,2026-03-20,IT,medium,CHAT ,closed,29.6,"Hello team, My laptop is very slow."
+7,2026-05-25,IT,medium, Email,open,,"Hi, Please install Python on my workstation."
+8,2026-02-14,IT,medium,email,closed,11.6,Urgent: The VPN is not connecting from home Thanks.
+9,2026-01-17,HR,medium,phone,closed,22.6,Urgent: I have a question about parental leave please help.
+10,2026-01-07,IT,low,chat,closed,34.4,"Hi, I need a password reset"
+11,2026-06-30,IT,low, Email,closed,28.2,Please install Python on my workstation.
+12,2026-05-07,HR,low,phone,open,,"Hello team, When is the new employee orientation since yesterday."
+13,2026-02-13,IT,low,chat,closed,64.4,Please install Python on my workstation please help.
+14,2026-03-31,IT,low, Email,open,,Urgent: I need a password reset.
+15,2026-01-15,HR,medium,email,closed,8.7,"Hi, How many remote work days am I allowed since yesterday."
+16,2026-03-25,HR,low,CHAT ,closed,47.8,Quick question: How do I apply for annual leave please help.
+17,2026-04-24,Finance,low,email,closed,113.0,Urgent: The invoice amount is wrong Thanks.
+18,2026-02-01,IT,low,phone,closed,52.1,"Hello team, Outlook keeps crashing on startup"
+19,2026-01-28,IT,medium,CHAT ,closed,31.5,My laptop is very slow since yesterday.
+20,2026-05-27,HR,low,chat,closed,16.5,"Hello team, When is the new employee orientation Thanks."
+21,2026-04-09,IT,low,email,open,,"Hi, I need a password reset please help."
+22,2026-06-19,Finance,medium, Email,closed,24.7,"Hello team, My refund has not arrived yet"
+23,2026-02-26,Finance,low,CHAT ,open,,When will my expense reimbursement be paid since yesterday.
+24,2026-06-29,HR,high,CHAT ,closed,4.4,Quick question: Please update my bank details for salary.
+25,2026-06-03,Finance,low,CHAT ,closed,45.6,When will my expense reimbursement be paid
+26,2026-06-10,Finance,low,email,closed,28.6,Quick question: I was charged twice for my order please help.
+27,2026-06-11,IT,high,email,closed,14.5,Urgent: The VPN is not connecting from home.
+28,2026-02-27,IT,high,CHAT ,closed,2.3,The VPN is not connecting from home please help.
+29,2026-06-25,HR,low,email,closed,42.9,"Hello team, When is the new employee orientation"
+30,2026-01-16,Finance,medium, Email,closed,15.3,"Hello team, My payment failed but money was deducted Thanks."
+31,2026-04-03,IT,high, Email,closed,3.8,The VPN is not connecting from home
+32,2026-06-02,Finance,high,email,open,,Quick question: When will my expense reimbursement be paid.
+33,2026-03-20,IT,high,phone,closed,2.4,Outlook keeps crashing on startup please help.
+34,2026-03-02,HR,low,phone,closed,23.0,Urgent: Please update my bank details for salary
+35,2026-06-24,IT,medium,CHAT ,closed,9.3,Urgent: Please install Python on my workstation since yesterday.
+36,2026-06-09,Finance,low,email,closed,128.2,"Hello team, When will my expense reimbursement be paid."
+37,2026-04-19,HR,medium,email,closed,16.4,"Hello team, When is the new employee orientation"
+38,2026-05-31,Finance,low,email,open,,"Hi, When will my expense reimbursement be paid"
+39,2026-05-24,HR,low,CHAT ,closed,41.7,"Hello team, I have a question about parental leave Thanks."
+40,2026-02-21,HR,low,email,closed,111.2,When is the new employee orientation
+41,2026-05-05,Finance,low,email,closed,48.7,"Hi, My payment failed but money was deducted please help."
+42,2026-04-22,IT,high, Email,closed,6.1,Quick question: Outlook keeps crashing on startup since yesterday.
+43,2026-05-05,IT,medium, Email,closed,0.8,Outlook keeps crashing on startup please help.
+44,2026-04-02,Finance,low,chat,closed,120.9,"Hi, I was charged twice for my order"
+45,2026-06-04,IT,medium,phone,closed,47.7,"Hi, The VPN is not connecting from home."
+46,2026-05-19,IT,medium, Email,closed,35.8,"Hi, The VPN is not connecting from home please help."
+47,2026-04-26,Finance,low,email,closed,34.4,"Hi, My refund has not arrived yet Thanks."
+48,2026-03-15,HR,high,phone,open,,Urgent: I have a question about parental leave
+49,2026-04-05,HR,high, Email,closed,1.6,Urgent: Please update my bank details for salary Thanks.
+50,2026-06-16,Finance,medium, Email,closed,25.1,I was charged twice for my order please help.
+51,2026-03-30,HR,high, Email,open,,"Hello team, My payslip is missing this month please help."
+52,2026-04-25,IT,medium,chat,closed,23.8,"Hello team, Please install Python on my workstation Thanks."
+53,2026-05-14,IT,low,chat,open,,"Hi, I need a password reset."
+54,2026-04-28,Finance,high,CHAT ,closed,9.0,Urgent: My refund has not arrived yet please help.
+55,2026-03-28,Finance,low,phone,closed,34.0,Urgent: My payment failed but money was deducted since yesterday.
+56,2026-02-27,Finance,low,phone,closed,12.4,Urgent: When will my expense reimbursement be paid
+57,2026-01-08,Finance,medium,email,open,,"Hi, When will my expense reimbursement be paid since yesterday."
+58,2026-02-14,HR,medium,chat,open,,Quick question: How do I apply for annual leave Thanks.
+59,2026-01-01,HR,low,email,closed,58.4,Please update my bank details for salary Thanks.
+60,2026-05-02,Finance,medium,CHAT ,closed,1.3,I need a copy of last month's invoice Thanks.
+61,2026-05-07,IT,medium,phone,closed,18.9,Quick question: I cannot log in because the MFA code fails Thanks.
+62,2026-01-03,HR,high,chat,closed,1.2,Urgent: I have a question about parental leave Thanks.
+63,2026-02-09,Finance,medium,CHAT ,open,,Urgent: When will my expense reimbursement be paid since yesterday.
+64,2026-04-09,HR,low, Email,closed,15.2,Urgent: When is the new employee orientation
+65,2026-04-08,Finance,low, Email,closed,30.3,Urgent: My payment failed but money was deducted please help.
+66,2026-01-24,Finance,low,email,closed,51.8,Urgent: The invoice amount is wrong since yesterday.
+67,2026-06-25,IT,low,phone,closed,51.2,Please install Python on my workstation.
+68,2026-03-28,Finance,medium,phone,closed,13.7,"Hello team, My payment failed but money was deducted."
+69,2026-04-22,Finance,medium,chat,closed,15.9,"Hi, I was charged twice for my order please help."
+70,2026-05-27,Finance,low, Email,closed,186.5,Urgent: The invoice amount is wrong please help.
+71,2026-04-04,HR,medium,CHAT ,closed,10.2,Quick question: How do I apply for annual leave since yesterday.
+72,2026-04-13,HR,low,chat,closed,52.5,"Hello team, How do I apply for annual leave"
+73,2026-03-17,HR,medium,chat,open,,How many remote work days am I allowed.
+74,2026-03-23,IT,low, Email,closed,25.4,My laptop is very slow Thanks.
+75,2026-05-03,HR,medium,chat,closed,21.6,"Hi, How many remote work days am I allowed Thanks."
+76,2026-02-06,IT,low,CHAT ,closed,114.7,"Hello team, The VPN is not connecting from home"
+77,2026-01-08,IT,low,phone,closed,104.1,Quick question: I need a password reset
+78,2026-02-04,HR,low,chat,closed,55.7,"Hello team, Please update my bank details for salary"
+79,2026-06-04,Finance,low, Email,open,,"Hello team, My payment failed but money was deducted please help."
+80,2026-06-09,HR,medium,chat,open,,Urgent: When is the new employee orientation Thanks.
+81,2026-02-25,IT,medium,phone,closed,18.7,Quick question: My laptop is very slow please help.
+82,2026-06-30,Finance,low,CHAT ,closed,18.3,Quick question: The invoice amount is wrong.
+83,2026-05-06,HR,low,phone,closed,35.3,Urgent: When is the new employee orientation
+84,2026-05-10,HR,low,CHAT ,closed,18.1,"Hi, How do I apply for annual leave please help."
+85,2026-01-14,IT,medium,email,closed,15.8,Urgent: Please install Python on my workstation please help.
+86,2026-06-25,HR,medium, Email,closed,24.1,Urgent: How many remote work days am I allowed please help.
+87,2026-06-05,HR,low,phone,closed,25.9,"Hi, How do I apply for annual leave"
+88,2026-02-18,Finance,medium,CHAT ,open,,Quick question: My refund has not arrived yet please help.
+89,2026-05-19,HR,low, Email,open,,Quick question: My payslip is missing this month
+90,2026-01-19,HR,medium, Email,closed,24.0,Urgent: How do I apply for annual leave since yesterday.
+91,2026-05-07,Finance,medium,CHAT ,closed,28.2,Quick question: The invoice amount is wrong
+92,2026-05-09,HR,high,phone,closed,22.8,Urgent: My payslip is missing this month.
+93,2026-03-23,HR,high, Email,closed,7.6,"Hi, How do I apply for annual leave."
+94,2026-02-03,HR,low,CHAT ,closed,35.8,Quick question: I have a question about parental leave since yesterday.
+95,2026-01-19,IT,low,chat,closed,128.9,Urgent: Outlook keeps crashing on startup please help.
+96,2026-03-23,Finance,low,phone,closed,45.8,The invoice amount is wrong.
+97,2026-04-12,IT,medium,chat,closed,18.8,Quick question: Please install Python on my workstation Thanks.
+98,2026-06-04,IT,medium,chat,closed,24.5,Quick question: My laptop is very slow please help.
+99,2026-04-16,Finance,high, Email,closed,6.8,"Hi, My refund has not arrived yet"
+100,2026-01-31,HR,high,phone,closed,3.5,"Hello team, Please update my bank details for salary please help."
+101,2026-06-19,Finance,high,CHAT ,closed,4.1,The invoice amount is wrong Thanks.
+102,2026-05-24,IT,low,chat,open,,My laptop is very slow
+103,2026-06-26,Finance,low,chat,open,,My payment failed but money was deducted
+104,2026-01-21,HR,low,phone,open,,"Hi, My payslip is missing this month please help."
+105,2026-02-11,Finance,low,chat,closed,16.0,"Hello team, I was charged twice for my order."
+106,2026-03-29,HR,medium,email,closed,24.7,"Hi, Please update my bank details for salary please help."
+107,2026-01-17,HR,low,email,open,,"Hello team, Please update my bank details for salary Thanks."
+108,2026-02-11,IT,low,phone,closed,79.8,Outlook keeps crashing on startup
+109,2026-06-30,IT,high,CHAT ,closed,7.3,Quick question: The VPN is not connecting from home
+110,2026-05-13,Finance,low,CHAT ,closed,124.7,"Hi, My refund has not arrived yet since yesterday."
+111,2026-05-30,Finance,medium,email,closed,31.5,"Hi, When will my expense reimbursement be paid Thanks."
+112,2026-02-24,IT,low, Email,closed,12.0,Outlook keeps crashing on startup.
+113,2026-01-11,IT,medium,email,open,,"Hi, I cannot log in because the MFA code fails since yesterday."
+114,2026-03-12,IT,low,email,open,,"Hello team, I cannot log in because the MFA code fails since yesterday."
+115,2026-03-22,HR,medium,phone,closed,17.7,Quick question: How do I apply for annual leave since yesterday.
+116,2026-06-03,Finance,medium,CHAT ,open,,"Hi, The invoice amount is wrong Thanks."
+117,2026-05-19,IT,medium,phone,closed,26.5,"Hi, I need a password reset Thanks."
+118,2026-03-06,Finance,low,phone,closed,34.1,Urgent: I need a copy of last month's invoice since yesterday.
+119,2026-03-07,HR,high,CHAT ,closed,6.0,"Hello team, Please update my bank details for salary"
+120,2026-06-09,Finance,high, Email,closed,1.7,I need a copy of last month's invoice
+121,2026-05-21,HR,medium,CHAT ,closed,55.3,Quick question: I have a question about parental leave.
+122,2026-02-08,IT,low,CHAT ,closed,128.2,Quick question: Please install Python on my workstation Thanks.
+123,2026-04-14,IT,high,phone,closed,6.6,"Hi, Outlook keeps crashing on startup Thanks."
+124,2026-03-07,HR,high,chat,closed,9.4,"Hello team, How do I apply for annual leave Thanks."
+125,2026-02-05,IT,medium,email,closed,32.2,My laptop is very slow
+126,2026-01-11,HR,low,phone,closed,11.2,Urgent: I have a question about parental leave since yesterday.
+127,2026-06-09,HR,low,email,closed,42.0,"Hi, How do I apply for annual leave"
+128,2026-04-22,Finance,medium,CHAT ,closed,23.7,"Hi, I was charged twice for my order."
+129,2026-05-28,HR,low,CHAT ,closed,28.1,Quick question: I have a question about parental leave
+130,2026-03-09,IT,low,phone,closed,31.1,Urgent: The VPN is not connecting from home please help.
+131,2026-01-08,HR,low,chat,closed,43.3,Urgent: How many remote work days am I allowed.
+132,2026-04-22,HR,high,email,open,,Quick question: When is the new employee orientation
+133,2026-05-16,HR,low,chat,closed,87.7,"Hello team, How do I apply for annual leave please help."
+134,2026-01-01,HR,low, Email,closed,18.7,"Hello team, How many remote work days am I allowed."
+135,2026-03-07,Finance,medium,email,closed,16.6,"Hello team, My refund has not arrived yet please help."
+136,2026-01-30,Finance,high,chat,closed,7.6,Quick question: I was charged twice for my order please help.
+137,2026-06-25,IT,high,phone,closed,7.2,The VPN is not connecting from home
+138,2026-05-04,HR,high,chat,closed,7.0,"Hello team, I have a question about parental leave"
+139,2026-05-30,HR,medium,chat,closed,20.0,Please update my bank details for salary.
+140,2026-06-08,Finance,medium,email,open,,Quick question: When will my expense reimbursement be paid please help.
+141,2026-04-28,HR,low,chat,closed,47.3,"Hello team, How many remote work days am I allowed"
+142,2026-04-06,HR,medium,chat,closed,27.7,Urgent: How many remote work days am I allowed please help.
+143,2026-05-16,HR,medium, Email,open,,How do I apply for annual leave Thanks.
+144,2026-05-13,Finance,medium, Email,closed,52.8,Quick question: The invoice amount is wrong please help.
+145,2026-02-04,HR,medium, Email,closed,22.1,"Hello team, Please update my bank details for salary please help."
+146,2026-01-24,HR,low, Email,open,,"Hi, How many remote work days am I allowed please help."
+147,2026-05-16,IT,low,chat,closed,26.4,Urgent: My laptop is very slow
+148,2026-06-15,IT,low,CHAT ,open,,Urgent: My laptop is very slow
+149,2026-02-25,IT,medium, Email,closed,1.7,"Hi, Please install Python on my workstation please help."
+150,2026-05-07,Finance,low,CHAT ,closed,57.0,"Hi, I need a copy of last month's invoice since yesterday."
+151,2026-05-08,IT,high,phone,closed,2.1,Urgent: The VPN is not connecting from home please help.
+152,2026-06-19,HR,low,CHAT ,closed,59.3,Urgent: How many remote work days am I allowed.
+153,2026-04-20,Finance,medium, Email,closed,5.4,Urgent: My payment failed but money was deducted Thanks.
+154,2026-02-22,HR,medium,CHAT ,closed,52.0,"Hi, My payslip is missing this month."
+155,2026-05-07,HR,low, Email,closed,103.6,When is the new employee orientation
+156,2026-03-14,HR,high, Email,closed,5.9,How do I apply for annual leave.
+157,2026-03-28,IT,low,CHAT ,open,,Quick question: My laptop is very slow since yesterday.
+158,2026-02-14,Finance,medium,phone,closed,16.0,Urgent: The invoice amount is wrong
+159,2026-05-04,Finance,high, Email,closed,4.7,Urgent: I need a copy of last month's invoice Thanks.
+160,2026-05-19,Finance,low,chat,closed,61.6,Quick question: My refund has not arrived yet.
+161,2026-05-10,Finance,medium,CHAT ,closed,36.0,Urgent: I need a copy of last month's invoice since yesterday.
+162,2026-02-25,Finance,low,phone,closed,86.4,"Hello team, My refund has not arrived yet since yesterday."
+163,2026-03-03,Finance,low, Email,closed,33.1,When will my expense reimbursement be paid
+164,2026-03-24,IT,low,CHAT ,closed,18.2,Quick question: The VPN is not connecting from home
+165,2026-04-08,Finance,medium, Email,closed,20.6,The invoice amount is wrong.
+166,2026-05-18,IT,low,email,closed,40.5,"Hello team, My laptop is very slow."
+167,2026-06-28,HR,medium, Email,closed,38.9,How do I apply for annual leave
+168,2026-04-22,Finance,high,chat,closed,0.2,"Hello team, My payment failed but money was deducted."
+169,2026-03-09,HR,medium, Email,closed,9.4,Urgent: Please update my bank details for salary.
+170,2026-02-16,HR,medium, Email,closed,18.2,I have a question about parental leave
+171,2026-03-23,Finance,low,phone,closed,54.4,Quick question: The invoice amount is wrong please help.
+172,2026-05-21,HR,low,email,closed,31.0,Urgent: Please update my bank details for salary
+173,2026-03-27,IT,low,phone,closed,68.0,Quick question: I cannot log in because the MFA code fails please help.
+174,2026-04-05,HR,low,email,open,,My payslip is missing this month Thanks.
+175,2026-03-03,Finance,low,chat,closed,18.5,When will my expense reimbursement be paid since yesterday.
+176,2026-01-10,IT,high,email,closed,0.2,Urgent: The VPN is not connecting from home.
+177,2026-01-26,HR,high,CHAT ,closed,11.8,Urgent: When is the new employee orientation
+178,2026-06-17,HR,low,email,closed,60.0,My payslip is missing this month please help.
+179,2026-05-24,IT,low,phone,closed,42.7,Quick question: My laptop is very slow please help.
+180,2026-04-15,HR,low,chat,open,,I have a question about parental leave.
+181,2026-05-20,IT,medium,chat,closed,3.0,"Hello team, The VPN is not connecting from home please help."
+182,2026-06-25,Finance,low,chat,closed,21.5,"Hello team, My payment failed but money was deducted please help."
+183,2026-05-22,Finance,low,phone,closed,43.1,"Hi, When will my expense reimbursement be paid"
+184,2026-06-29,IT,medium,email,closed,31.9,Urgent: I need a password reset.
+185,2026-06-19,HR,high, Email,closed,5.1,Quick question: Please update my bank details for salary.
+186,2026-03-23,IT,medium,email,closed,2.2,"Hello team, I cannot log in because the MFA code fails"
+187,2026-05-02,HR,high,email,closed,8.9,Urgent: Please update my bank details for salary.
+188,2026-06-04,HR,medium,email,closed,4.2,Urgent: How do I apply for annual leave please help.
+189,2026-02-14,IT,low,phone,open,,"Hello team, Please install Python on my workstation since yesterday."
+190,2026-06-09,HR,low, Email,closed,30.2,Quick question: How many remote work days am I allowed Thanks.
+191,2026-04-02,Finance,low,phone,closed,34.0,Quick question: I was charged twice for my order.
+192,2026-04-16,HR,medium,phone,closed,4.2,Urgent: I have a question about parental leave
+193,2026-04-03,IT,low,CHAT ,closed,5.5,"Hello team, Please install Python on my workstation."
+194,2026-06-10,Finance,high, Email,open,,"Hello team, My refund has not arrived yet since yesterday."
+195,2026-04-30,HR,low,email,closed,15.8,"Hello team, How do I apply for annual leave please help."
+196,2026-06-15,Finance,high,email,open,,Urgent: When will my expense reimbursement be paid.
+197,2026-05-09,Finance,low,chat,closed,26.3,I was charged twice for my order since yesterday.
+198,2026-02-05,IT,high,CHAT ,closed,3.7,"Hello team, Please install Python on my workstation"
+199,2026-03-07,Finance,medium,CHAT ,closed,35.8,I need a copy of last month's invoice since yesterday.
+200,2026-03-21,HR,medium, Email,closed,24.9,Please update my bank details for salary Thanks.
+201,2026-05-12,IT,low,email,closed,43.0,"Hello team, The VPN is not connecting from home please help."
+202,2026-06-05,HR,high,chat,closed,3.2,Urgent: How many remote work days am I allowed please help.
+203,2026-04-12,Finance,medium,email,closed,5.1,Quick question: I need a copy of last month's invoice.
+204,2026-04-30,HR,low, Email,closed,48.5,Please update my bank details for salary
+205,2026-01-21,IT,medium,email,closed,46.6,"Hi, I need a password reset since yesterday."
+206,2026-03-18,HR,high,email,closed,4.2,"Hi, When is the new employee orientation please help."
+207,2026-06-13,HR,medium,email,closed,37.9,"Hi, My payslip is missing this month Thanks."
+208,2026-06-19,IT,low,phone,closed,47.8,Quick question: Outlook keeps crashing on startup
+209,2026-02-13,Finance,low,chat,closed,52.2,Quick question: I was charged twice for my order please help.
+210,2026-05-10,IT,high,email,closed,3.9,Urgent: I need a password reset
+211,2026-05-20,IT,medium, Email,closed,18.3,Quick question: Outlook keeps crashing on startup Thanks.
+212,2026-04-24,Finance,medium,CHAT ,closed,9.5,"Hi, The invoice amount is wrong Thanks."
+213,2026-03-12,HR,low,email,closed,6.4,"Hello team, How do I apply for annual leave Thanks."
+214,2026-03-13,HR,high,chat,closed,3.6,Urgent: How do I apply for annual leave Thanks.
+215,2026-05-23,Finance,medium,phone,closed,9.9,"Hello team, My refund has not arrived yet since yesterday."
+216,2026-01-27,IT,low,email,open,,The VPN is not connecting from home.
+217,2026-02-20,HR,medium,chat,closed,6.7,"Hello team, My payslip is missing this month Thanks."
+218,2026-02-01,HR,low,chat,closed,3.8,"Hi, My payslip is missing this month"
+219,2026-04-08,Finance,low, Email,closed,4.5,"Hi, The invoice amount is wrong"
+220,2026-03-21,Finance,medium,CHAT ,closed,6.1,Quick question: The invoice amount is wrong please help.
+221,2026-03-26,IT,low,phone,open,,Quick question: I need a password reset Thanks.
+222,2026-02-05,HR,medium, Email,closed,70.1,"Hello team, When is the new employee orientation please help."
+223,2026-05-16,Finance,high,chat,closed,9.0,Quick question: I need a copy of last month's invoice since yesterday.
+224,2026-02-10,IT,low,email,closed,59.6,Urgent: I need a password reset since yesterday.
+225,2026-05-14,IT,low,email,closed,23.5,I need a password reset since yesterday.
+226,2026-03-18,Finance,high,chat,open,,Quick question: My payment failed but money was deducted.
+227,2026-05-21,IT,low, Email,closed,8.2,"Hi, The VPN is not connecting from home since yesterday."
+228,2026-03-07,HR,medium,CHAT ,closed,20.5,Urgent: I have a question about parental leave.
+229,2026-03-03,IT,medium, Email,closed,11.0,My laptop is very slow.
+230,2026-04-06,Finance,low, Email,closed,10.6,"Hi, My refund has not arrived yet"
+231,2026-06-29,IT,low, Email,closed,47.9,Urgent: I cannot log in because the MFA code fails since yesterday.
+232,2026-02-13,Finance,low,chat,closed,31.1,Urgent: My payment failed but money was deducted
+233,2026-02-19,Finance,medium,email,closed,16.3,Urgent: My refund has not arrived yet since yesterday.
+234,2026-01-16,Finance,low,email,closed,50.9,Quick question: When will my expense reimbursement be paid please help.
+235,2026-01-14,IT,low,chat,closed,86.3,Urgent: The VPN is not connecting from home Thanks.
+236,2026-01-23,HR,low, Email,closed,44.7,Please update my bank details for salary since yesterday.
+237,2026-01-09,Finance,low,CHAT ,closed,34.0,Quick question: I was charged twice for my order Thanks.
+238,2026-04-02,Finance,low,phone,closed,41.7,Urgent: When will my expense reimbursement be paid.
+239,2026-02-15,IT,high,phone,closed,7.4,"Hi, Outlook keeps crashing on startup Thanks."
+240,2026-03-13,IT,high,chat,closed,5.5,The VPN is not connecting from home Thanks.
+159,2026-05-04,Finance,high, Email,closed,4.7,Urgent: I need a copy of last month's invoice Thanks.
+85,2026-01-14,IT,medium,email,closed,15.8,Urgent: Please install Python on my workstation please help.
+153,2026-04-20,Finance,medium, Email,closed,5.4,Urgent: My payment failed but money was deducted Thanks.

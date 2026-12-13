@@ -21,6 +21,8 @@ edi-ingest = "ai_engineering.run_ingestion:main"
 edi-batch = "ai_engineering.main:main"
 edi-ask = "ai_engineering.agent:main"
 edi-eval = "ai_engineering.evaluate:main"
+edi-generate = "ai_engineering.synthetic:main"
+edi-analytics = "ai_engineering.analytics:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
