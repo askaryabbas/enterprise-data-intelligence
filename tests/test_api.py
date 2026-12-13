@@ -1,0 +1,132 @@
+import numpy as np
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+
+from ai_engineering.agent import build_tools
+from ai_engineering.analytics import write_sqlite
+from ai_engineering.api import Services, create_app
+from ai_engineering.classifier import train
+from ai_engineering.llm import ChatResult, LLMError
+from ai_engineering.models import Document
+from ai_engineering.rag import VectorIndex, chunk_documents
+
+DOCS = [
+    Document(101, "Leave Policy", "HR", "Employees receive 20 leave days."),
+    Document(102, "Refund Policy", "Finance", "Refunds within 30 days."),
+]
+WORDS = ["leave", "refund"]
+
+
+class FakeLLM:
+    """Keyword embeddings and a canned chat reply: no Ollama needed."""
+
+    def __init__(self, reply: str = "Employees get 20 leave days [101].") -> None:
+        self.reply = reply
+
+    def embed(self, texts: list[str]) -> np.ndarray:
+        return np.array([[text.lower().count(w) for w in WORDS] for text in texts])
+
+    def chat(self, messages, **options) -> ChatResult:
+        if self.reply == "fail":
+            raise LLMError("Ollama not reachable")
+        return ChatResult(self.reply, 0, 0, 0.0, [])
+
+
+@pytest.fixture
+def make_client(tmp_path):
+    def build(llm: FakeLLM | None = None) -> TestClient:
+        llm = llm or FakeLLM()
+        index = VectorIndex(llm, chunk_documents(DOCS))
+        services = Services(
+            client=llm,
+            index=index,
+            documents=DOCS,
+            tools=build_tools(index, DOCS, db_path=tmp_path / "edi.db"),
+            db_path=tmp_path / "edi.db",
+            model_path=tmp_path / "model.joblib",
+        )
+        return TestClient(create_app(services))
+
+    return build
+
+
+def test_health(make_client) -> None:
+    with make_client() as client:
+        response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "ok",
+        "retriever": "VectorIndex",
+        "documents": 2,
+    }
+
+
+def test_search_ranks_documents_and_validates_input(make_client) -> None:
+    with make_client() as client:
+        hits = client.post("/search", json={"query": "refund rules", "k": 1}).json()
+        assert hits == [
+            {
+                "doc_id": 102,
+                "title": "Refund Policy",
+                "department": "Finance",
+                "score": 1.0,
+            }
+        ]
+        assert (
+            client.post("/search", json={"query": "refund", "k": 50}).status_code == 422
+        )
+        assert client.post("/search", json={"k": 1}).status_code == 422
+
+
+def test_ask_returns_verified_answer(make_client) -> None:
+    with make_client() as client:
+        body = client.post("/ask", json={"question": "How much leave?"}).json()
+    # no tool ran, so citation [101] was never retrieved and is removed
+    assert body == {
+        "answer": "Employees get 20 leave days.",
+        "stopped_reason": "final_answer",
+        "steps": [],
+    }
+
+
+def test_llm_failure_becomes_502(make_client) -> None:
+    with make_client(FakeLLM("fail")) as client:
+        response = client.post("/ask", json={"question": "How much leave?"})
+    assert response.status_code == 502
+    assert "Ollama" in response.json()["detail"]
+
+
+def test_classify_needs_trained_model(make_client, tmp_path) -> None:
+    with make_client() as client:
+        assert client.post("/classify", json={"text": "VPN broken"}).status_code == 503
+        tickets = pd.DataFrame(
+            {
+                "text": [
+                    "refund not received",
+                    "my refund is late",
+                    "vpn down",
+                    "vpn slow",
+                ],
+                "department": ["Finance", "Finance", "IT", "IT"],
+            }
+        )
+        train(tickets, tmp_path / "model.joblib")
+        body = client.post("/classify", json={"text": "vpn keeps failing"}).json()
+    assert body["department"] == "IT"
+    assert set(body) == {"department", "confidence", "needs_review"}
+
+
+def test_metrics_only_serves_named_reports(make_client, tmp_path) -> None:
+    sales = pd.DataFrame(
+        {
+            "month": ["2026-01", "2026-02"],
+            "region": ["N", "N"],
+            "revenue": [100.0, 110.0],
+        }
+    )
+    write_sqlite({"sales": sales}, tmp_path / "edi.db")
+    with make_client() as client:
+        rows = client.get("/metrics/monthly_revenue_growth").json()["rows"]
+        assert rows[1]["growth_pct"] == 10.0
+        assert client.get("/metrics/drop_table_sales").status_code == 422
