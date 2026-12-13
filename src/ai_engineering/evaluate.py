@@ -38,6 +38,16 @@ AGENT_CASES = [
         {"search_documents"},
         ("enough information",),
     ),
+    (
+        "Which department has the most support tickets per 10 employees?",
+        {"get_business_data"},
+        ("hr",),
+    ),
+    (
+        "What was the revenue growth percentage in May 2026?",
+        {"get_business_data"},
+        ("7.3",),
+    ),
 ]
 
 

@@ -11,6 +11,22 @@ from ai_engineering.config import PROCESSED_DIR, RAW_DIR
 DB_PATH = PROCESSED_DIR / "edi.db"
 
 QUERIES = {
+    "ticket_resolution_by_priority": """
+        SELECT priority,
+               COUNT(*) AS closed_tickets,
+               ROUND(AVG(resolution_hours), 1) AS avg_hours
+        FROM tickets
+        WHERE status = 'closed'
+        GROUP BY priority
+        ORDER BY avg_hours
+    """,
+    "open_tickets_by_department": """
+        SELECT department, COUNT(*) AS open_tickets
+        FROM tickets
+        WHERE status = 'open'
+        GROUP BY department
+        ORDER BY open_tickets DESC
+    """,
     "tickets_per_10_employees": """
         SELECT d.department,
                COUNT(t.ticket_id) AS tickets,

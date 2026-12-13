@@ -1,3 +1,4 @@
+import pandas as pd
 import pytest
 
 from ai_engineering.agent import (
@@ -6,9 +7,11 @@ from ai_engineering.agent import (
     Step,
     build_tools,
     calculate,
+    execute,
     run_agent,
     verify_citations,
 )
+from ai_engineering.analytics import write_sqlite
 from ai_engineering.llm import ChatResult
 from ai_engineering.models import Document
 
@@ -109,3 +112,35 @@ def test_citations_not_returned_by_search_are_removed() -> None:
     assert verify_citations("Deadline is 15 days [107] [101].", steps) == (
         "Deadline is 15 days [107]."
     )
+
+
+def test_business_data_tool_reads_named_report(tmp_path) -> None:
+    db_path = tmp_path / "edi.db"
+    sales = pd.DataFrame(
+        {
+            "month": ["2026-01", "2026-02"],
+            "region": ["N", "N"],
+            "revenue": [100.0, 125.0],
+        }
+    )
+    write_sqlite({"sales": sales}, db_path)
+    tools = build_tools(index=None, documents=DOCS, db_path=db_path)
+
+    step = execute(tools, "get_business_data", {"report": "monthly_revenue_growth"})
+    assert step.error is None
+    assert step.output["rows"][0]["growth_pct"] is None  # NaN became JSON-safe None
+    assert step.output["rows"][1]["growth_pct"] == 25.0
+
+    step = execute(tools, "get_business_data", {"report": "DROP TABLE sales"})
+    assert step.error.startswith("Invalid arguments")
+
+
+def test_business_data_tool_explains_missing_database(tmp_path) -> None:
+    tools = build_tools(index=None, documents=DOCS, db_path=tmp_path / "missing.db")
+    step = execute(tools, "get_business_data", {"report": "monthly_revenue_growth"})
+    assert "edi-analytics" in step.error
+
+
+def test_empty_source_label_is_removed_with_invented_citation() -> None:
+    text = "Revenue grew 7.3% in May.\n\nSource ID: [999]"
+    assert verify_citations(text, steps=[]) == "Revenue grew 7.3% in May."
