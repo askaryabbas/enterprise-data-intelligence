@@ -144,3 +144,10 @@ def test_business_data_tool_explains_missing_database(tmp_path) -> None:
 def test_empty_source_label_is_removed_with_invented_citation() -> None:
     text = "Revenue grew 7.3% in May.\n\nSource ID: [999]"
     assert verify_citations(text, steps=[]) == "Revenue grew 7.3% in May."
+
+
+def test_department_permissions_limit_agent_tools() -> None:
+    tools = build_tools(index=None, documents=DOCS, departments=frozenset({"HR"}))
+    assert execute(tools, "get_department_document_count", {"department": "HR"}).output
+    denied = execute(tools, "get_department_document_count", {"department": "Finance"})
+    assert "not authorized" in denied.error

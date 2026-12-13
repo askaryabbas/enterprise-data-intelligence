@@ -117,12 +117,19 @@ def build_tools(
     documents: list[Document],
     db_path: Path = DB_PATH,
     model_path: Path = MODEL_PATH,
+    departments: frozenset[str] | None = None,
 ) -> dict[str, Tool]:
+    """departments comes from the authenticated user, never from the model."""
     counts = Counter(doc.department for doc in documents)
 
     def search(args: SearchArgs) -> dict:
-        result, _ = answer(index, args.question)  # grounded RAG with refusal checks
+        result, _ = answer(index, args.question, departments=departments)
         return result.model_dump()
+
+    def count(args: DepartmentArgs) -> dict:
+        if departments is not None and args.department not in departments:
+            raise ValueError(f"not authorized for department {args.department}")
+        return {"department": args.department, "count": counts[args.department]}
 
     tools = [
         Tool(
@@ -137,10 +144,7 @@ def build_tools(
             "get_department_document_count",
             "Number of policy documents owned by a department.",
             DepartmentArgs,
-            lambda args: {
-                "department": args.department,
-                "count": counts[args.department],
-            },
+            count,
         ),
         Tool(
             "get_business_data",

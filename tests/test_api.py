@@ -1,11 +1,13 @@
+import logging
+
 import numpy as np
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from ai_engineering.agent import build_tools
 from ai_engineering.analytics import write_sqlite
 from ai_engineering.api import Services, create_app
+from ai_engineering.auth import User, hash_key, load_users
 from ai_engineering.classifier import train
 from ai_engineering.llm import ChatResult, LLMError
 from ai_engineering.models import Document
@@ -16,6 +18,12 @@ DOCS = [
     Document(102, "Refund Policy", "Finance", "Refunds within 30 days."),
 ]
 WORDS = ["leave", "refund"]
+ADMIN = {"X-API-Key": "admin-test-key"}
+HR_ONLY = {"X-API-Key": "hr-test-key"}
+USERS = {
+    hash_key("admin-test-key"): User("admin", frozenset({"HR", "Finance", "IT"})),
+    hash_key("hr-test-key"): User("hana", frozenset({"HR"})),
+}
 
 
 class FakeLLM:
@@ -42,11 +50,11 @@ def make_client(tmp_path):
             client=llm,
             index=index,
             documents=DOCS,
-            tools=build_tools(index, DOCS, db_path=tmp_path / "edi.db"),
+            users=USERS,
             db_path=tmp_path / "edi.db",
             model_path=tmp_path / "model.joblib",
         )
-        return TestClient(create_app(services))
+        return TestClient(create_app(services), headers=ADMIN)
 
     return build
 
@@ -130,3 +138,37 @@ def test_metrics_only_serves_named_reports(make_client, tmp_path) -> None:
         rows = client.get("/metrics/monthly_revenue_growth").json()["rows"]
         assert rows[1]["growth_pct"] == 10.0
         assert client.get("/metrics/drop_table_sales").status_code == 422
+
+
+def test_protected_endpoints_need_a_valid_key(make_client) -> None:
+    with make_client() as client:
+        assert client.get("/health", headers={"X-API-Key": ""}).status_code == 200
+        for headers in ({"X-API-Key": ""}, {"X-API-Key": "wrong"}):
+            response = client.post("/search", json={"query": "refund"}, headers=headers)
+            assert response.status_code == 401
+
+
+def test_search_only_returns_departments_the_key_allows(make_client) -> None:
+    with make_client() as client:
+        hits = client.post("/search", json={"query": "refund", "k": 5}, headers=HR_ONLY)
+    assert {hit["department"] for hit in hits.json()} == {"HR"}
+
+
+def test_requests_are_logged_with_user_and_safe_request_id(make_client, caplog) -> None:
+    caplog.set_level(logging.INFO, logger="edi.api")
+    with make_client() as client:
+        good = client.get("/metrics/x", headers={"X-Request-ID": "abc-123"})
+        bad = client.post(
+            "/search", json={"query": "leave"}, headers={"X-Request-ID": "a\nFAKE"}
+        )
+    assert good.headers["X-Request-ID"] == "abc-123"
+    assert bad.headers["X-Request-ID"] != "a\nFAKE"  # replaced, not echoed into logs
+    record = caplog.records[-1]
+    assert (record.user, record.path, record.status) == ("admin", "/search", 200)
+
+
+def test_api_keys_config_is_validated() -> None:
+    entry = '{"%s": {"name": "x", "departments": ["Legal"]}}' % hash_key("k")
+    with pytest.raises(ValueError, match="Legal"):
+        load_users(entry)
+    assert load_users("{}") == {}

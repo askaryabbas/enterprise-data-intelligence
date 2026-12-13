@@ -1,25 +1,34 @@
 """HTTP API for EDI: search, agent questions, ticket classification and reports."""
 
+import logging
 import os
-from collections.abc import AsyncGenerator
+import re
+import time
+import uuid
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
 import uvicorn
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, Security
 from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
-from ai_engineering.agent import Tool, build_tools, business_report, run_agent
+from ai_engineering.agent import build_tools, business_report, run_agent
 from ai_engineering.analytics import DB_PATH
+from ai_engineering.auth import User, hash_key, load_users
 from ai_engineering.classifier import MODEL_PATH, classify, load_model
 from ai_engineering.llm import LLMError, OllamaClient
+from ai_engineering.logging_config import configure_logging
 from ai_engineering.models import Document
 from ai_engineering.rag import Retriever, chunk_documents, load_documents
 from ai_engineering.vector_store import open_index
 
+logger = logging.getLogger("edi.api")
+REQUEST_ID = re.compile(r"[A-Za-z0-9-]{1,64}")  # reject log-injection attempts
 ReportName = Literal[
     "tickets_per_10_employees",
     "monthly_revenue_growth",
@@ -35,7 +44,7 @@ class Services:
     client: OllamaClient
     index: Retriever
     documents: list[Document]
-    tools: dict[str, Tool]
+    users: dict[str, User] = field(default_factory=dict)  # sha256(key) -> user
     db_path: Path = DB_PATH
     model_path: Path = MODEL_PATH
 
@@ -83,6 +92,22 @@ def get_services(request: Request) -> Services:
 
 
 ServicesDep = Annotated[Services, Depends(get_services)]
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def current_user(
+    request: Request,
+    services: ServicesDep,
+    key: Annotated[str | None, Security(api_key_header)],
+) -> User:
+    user = services.users.get(hash_key(key)) if key else None
+    if user is None:
+        raise HTTPException(status_code=401, detail="missing or invalid API key")
+    request.state.user = user.name  # for the request log, never the key itself
+    return user
+
+
+UserDep = Annotated[User, Depends(current_user)]
 
 
 def create_app(services: Services | None = None) -> FastAPI:
@@ -97,12 +122,42 @@ def create_app(services: Services | None = None) -> FastAPI:
         backend = os.getenv("EDI_VECTOR_BACKEND", "pgvector")
         documents = load_documents()
         chunks = chunk_documents(documents)
+        users = load_users()
+        if not users:
+            logger.warning(
+                "EDI_API_KEYS is empty: every protected endpoint returns 401"
+            )
         with OllamaClient() as client, open_index(client, chunks, backend) as index:
-            tools = build_tools(index, documents)
-            app.state.services = Services(client, index, documents, tools)
+            app.state.services = Services(client, index, documents, users)
             yield  # the server handles requests here; resources close afterwards
 
     app = FastAPI(title="EDI API", version="0.9.0", lifespan=lifespan)
+
+    @app.middleware("http")
+    async def log_requests(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        supplied = request.headers.get("X-Request-ID", "")
+        request_id = supplied if REQUEST_ID.fullmatch(supplied) else uuid.uuid4().hex
+        started = time.perf_counter()
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            response.headers["X-Request-ID"] = request_id
+            return response
+        finally:  # runs on success and on unhandled errors
+            logger.info(
+                "request",
+                extra={
+                    "request_id": request_id,
+                    "user": getattr(request.state, "user", None),
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status": status,
+                    "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+                },
+            )
 
     @app.exception_handler(LLMError)
     async def llm_unavailable(request: Request, error: LLMError) -> JSONResponse:
@@ -117,8 +172,10 @@ def create_app(services: Services | None = None) -> FastAPI:
         }
 
     @app.post("/search")
-    def search(body: SearchRequest, services: ServicesDep) -> list[SearchHit]:
-        hits = services.index.search(body.query, body.k)
+    def search(
+        body: SearchRequest, services: ServicesDep, user: UserDep
+    ) -> list[SearchHit]:
+        hits = services.index.search(body.query, body.k, user.departments)
         return [
             SearchHit(
                 doc_id=hit.chunk.doc_id,
@@ -130,8 +187,15 @@ def create_app(services: Services | None = None) -> FastAPI:
         ]
 
     @app.post("/ask")
-    def ask(body: AskRequest, services: ServicesDep) -> AskResponse:
-        result = run_agent(services.client, services.tools, body.question)
+    def ask(body: AskRequest, services: ServicesDep, user: UserDep) -> AskResponse:
+        tools = build_tools(
+            services.index,
+            services.documents,
+            services.db_path,
+            services.model_path,
+            departments=user.departments,  # permissions from the key, not the LLM
+        )
+        result = run_agent(services.client, tools, body.question)
         return AskResponse(
             answer=result.answer,
             stopped_reason=result.stopped_reason,
@@ -143,7 +207,7 @@ def create_app(services: Services | None = None) -> FastAPI:
 
     @app.post("/classify")
     def classify_ticket(
-        body: ClassifyRequest, services: ServicesDep
+        body: ClassifyRequest, services: ServicesDep, user: UserDep
     ) -> ClassifyResponse:
         try:
             model = load_model(services.model_path)
@@ -152,7 +216,7 @@ def create_app(services: Services | None = None) -> FastAPI:
         return ClassifyResponse(**classify(model, body.text))
 
     @app.get("/metrics/{report}")
-    def metrics(report: ReportName, services: ServicesDep) -> dict:
+    def metrics(report: ReportName, services: ServicesDep, user: UserDep) -> dict:
         try:
             return business_report(report, services.db_path)
         except ValueError as error:
@@ -165,7 +229,15 @@ app = create_app()
 
 
 def main() -> None:
-    uvicorn.run("ai_engineering.api:app", host="127.0.0.1", port=8000)
+    configure_logging(os.getenv("EDI_LOG_LEVEL", "INFO"))
+    host = os.getenv("EDI_API_HOST", "127.0.0.1")  # 0.0.0.0 only inside a container
+    uvicorn.run(
+        "ai_engineering.api:app",
+        host=host,
+        port=8000,
+        access_log=False,
+        log_config=None,
+    )
 
 
 if __name__ == "__main__":

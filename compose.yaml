@@ -17,5 +17,20 @@ services:
       timeout: 3s
       retries: 15
 
+  api:
+    build: .
+    profiles: ["app"] # started only with: docker compose --profile app up
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      EDI_DATABASE_URL: postgresql://edi:${EDI_DB_PASSWORD:-edi_local_dev}@db:5432/edi
+      EDI_OLLAMA_URL: http://host.docker.internal:11434 # Ollama runs on the Mac
+      EDI_API_KEYS: ${EDI_API_KEYS:-}
+    volumes:
+      - ./data:/app/data:ro # documents, SQLite reports and classifier, read-only
+    ports:
+      - "127.0.0.1:8000:8000"
+
 volumes:
   edi_pgdata:

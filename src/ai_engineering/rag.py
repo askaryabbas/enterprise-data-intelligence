@@ -2,6 +2,7 @@
 
 import json
 import os
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -41,7 +42,9 @@ class Retriever(Protocol):
 
     client: OllamaClient
 
-    def search(self, query: str, k: int = 3) -> list[Hit]: ...
+    def search(
+        self, query: str, k: int = 3, departments: Collection[str] | None = None
+    ) -> list[Hit]: ...
 
 
 class RagAnswer(BaseModel):
@@ -88,15 +91,20 @@ class VectorIndex:
         texts = [DOC_PREFIX + chunk.text for chunk in chunks]
         self.matrix = normalize(client.embed(texts))  # (n_chunks, 768)
 
-    def search(self, query: str, k: int = 3) -> list[Hit]:
+    def search(
+        self, query: str, k: int = 3, departments: Collection[str] | None = None
+    ) -> list[Hit]:
+        """departments=None searches everything; otherwise only those departments."""
         if not query.strip():
             raise ValueError("query must not be empty")
         if k < 1:
             raise ValueError("k must be >= 1")
         query_vector = normalize(self.client.embed([QUERY_PREFIX + query])[0])  # (768,)
         scores = self.matrix @ query_vector  # cosine, since both sides are unit length
-        top = np.argsort(scores)[::-1][:k]
-        return [Hit(self.chunks[i], float(scores[i])) for i in top]
+        ranked = np.argsort(scores)[::-1]
+        if departments is not None:  # filter before top-k so we still get k hits
+            ranked = [i for i in ranked if self.chunks[i].department in departments]
+        return [Hit(self.chunks[i], float(scores[i])) for i in ranked[:k]]
 
 
 def build_prompt(question: str, hits: list[Hit]) -> list[dict[str, str]]:
@@ -115,11 +123,15 @@ def build_prompt(question: str, hits: list[Hit]) -> list[dict[str, str]]:
 
 
 def answer(
-    index: Retriever, question: str, k: int = 3, min_score: float = MIN_SCORE
+    index: Retriever,
+    question: str,
+    k: int = 3,
+    min_score: float = MIN_SCORE,
+    departments: Collection[str] | None = None,
 ) -> tuple[RagAnswer, list[Hit]]:
     if not -1.0 <= min_score <= 1.0:
         raise ValueError("min_score must be a cosine value in [-1, 1]")
-    hits = index.search(question, k)
+    hits = index.search(question, k, departments)
     relevant = [hit for hit in hits if hit.score >= min_score]
     if not relevant:  # no evidence: refuse without calling the LLM at all
         return RagAnswer(answer=INSUFFICIENT, source_ids=[], sufficient=False), hits

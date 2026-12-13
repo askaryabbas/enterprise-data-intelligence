@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres: # real pgvector database, so the integration tests run instead of skip
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: edi
+          POSTGRES_USER: edi
+          POSTGRES_PASSWORD: edi_ci
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U edi -d edi"
+          --health-interval 2s --health-timeout 3s --health-retries 15
+    env:
+      EDI_DATABASE_URL: postgresql://edi:edi_ci@127.0.0.1:5433/edi
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.13.10"
+          enable-cache: true
+      - name: Install dependencies (without the torch learning group)
+        run: uv sync --locked --no-group learning
+      - name: Lint
+        run: uv run ruff check .
+      - name: Format check
+        run: uv run ruff format --check .
+      - name: Tests
+        run: uv run pytest -q -rs

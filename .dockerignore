@@ -1,0 +1,12 @@
+.git
+.venv
+.env
+.claude
+CLAUDE.md
+interview-prep
+data
+learning
+tests
+**/__pycache__
+.pytest_cache
+.ruff_cache
