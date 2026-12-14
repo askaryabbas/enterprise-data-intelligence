@@ -6,12 +6,13 @@ import numpy as np
 import psycopg
 import pytest
 
-from enterprise_data_intelligence.rag import Chunk, VectorIndex
+from enterprise_data_intelligence.rag import Chunk, Hit, VectorIndex
 from enterprise_data_intelligence.vector_store import (
     DIMENSIONS,
     PgVectorIndex,
     connect,
     open_index,
+    reciprocal_rank_fusion,
 )
 
 WORDS = ["refund", "leave", "vpn", "expense"]
@@ -125,3 +126,43 @@ def test_section_and_page_round_trip_for_citations(conn) -> None:
     [hit] = store.search("refund", k=1)
     assert hit.chunk == pdf_chunk
     assert hit.chunk.location() == "4. Hotels, p. 2"
+
+
+def test_rrf_rewards_chunks_ranked_well_in_both_lists() -> None:
+    a, b, c = chunk(1, "a"), chunk(2, "b"), chunk(3, "c")
+    vector = [Hit(a, 0.9), Hit(b, 0.8)]
+    keyword = [Hit(c, 0.1), Hit(b, 0.8)]
+    fused = reciprocal_rank_fusion([vector, keyword])
+    assert [h.chunk.doc_id for h in fused] == [2, 1, 3]  # b: 1/62 + 1/62 wins
+    assert fused[0].score == 0.8  # cosine kept, so the refusal threshold still works
+
+
+def test_invalid_search_mode_is_rejected(conn) -> None:
+    with pytest.raises(ValueError, match="mode"):
+        PgVectorIndex(KeywordEmbedder(), conn, mode="sql")
+
+
+def test_keyword_search_matches_stemmed_words_within_scope(conn) -> None:
+    store = PgVectorIndex(KeywordEmbedder(), conn, mode="keyword")
+    store.sync(
+        [
+            chunk(1, "Premium economy seats are allowed", "Finance"),
+            chunk(2, "Remote working days", "HR"),
+            chunk(3, "USB storage devices are disabled", "IT"),
+        ]
+    )
+    assert [h.chunk.doc_id for h in store.search("Can I work remotely?")] == [2]
+    assert [h.chunk.doc_id for h in store.search("usb device")] == [3]
+    assert store.search("usb device", departments={"HR"}) == []
+    assert store.search("what is the") == []  # only stop words: no match, no error
+    assert store.search("it's a 'quote' | & !") == []  # tsquery syntax is quoted
+
+
+def test_hybrid_breaks_an_embedding_tie_with_an_exact_term(conn) -> None:
+    store = PgVectorIndex(KeywordEmbedder(), conn, mode="hybrid")
+    store.sync([chunk(1, "leave rules"), chunk(2, "leave form EX-42"), chunk(3, "vpn")])
+    store.mode = "vector"
+    tied = store.search("leave form EX-42", k=2)
+    assert tied[0].score == pytest.approx(tied[1].score)  # embedding cannot tell
+    store.mode = "hybrid"
+    assert store.search("leave form EX-42", k=1)[0].chunk.doc_id == 2
