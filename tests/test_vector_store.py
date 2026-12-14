@@ -1,15 +1,19 @@
 """Integration tests: need `docker compose up -d`; skipped when Postgres is down."""
 
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import psycopg
 import pytest
+from psycopg_pool import ConnectionPool
 
 from enterprise_data_intelligence.rag import Chunk, Hit, VectorIndex
 from enterprise_data_intelligence.vector_store import (
+    DATABASE_URL,
     DIMENSIONS,
     PgVectorIndex,
+    configure,
     connect,
     open_index,
     reciprocal_rank_fusion,
@@ -166,3 +170,33 @@ def test_hybrid_breaks_an_embedding_tie_with_an_exact_term(conn) -> None:
     assert tied[0].score == pytest.approx(tied[1].score)  # embedding cannot tell
     store.mode = "hybrid"
     assert store.search("leave form EX-42", k=1)[0].chunk.doc_id == 2
+
+
+def concurrent_searches(store: PgVectorIndex) -> set[int]:
+    questions = ["refund please", "leave days", "vpn access"] * 20
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = pool.map(lambda q: store.search(q, k=1)[0].chunk.doc_id, questions)
+    return set(zip(questions, results, strict=True))
+
+
+def test_pool_serves_concurrent_searches(conn) -> None:
+    schema = conn.execute("SELECT current_schema()").fetchone()[0]
+    conn.commit()
+
+    def setup(pooled):
+        configure(pooled)
+        pooled.execute(f"SET search_path TO {schema}, public")
+        pooled.commit()
+
+    with ConnectionPool(DATABASE_URL, min_size=2, max_size=4, configure=setup) as pool:
+        store = PgVectorIndex(KeywordEmbedder(), pool)
+        store.sync([chunk(1, "refund"), chunk(2, "leave"), chunk(3, "vpn")])
+        expected = {("refund please", 1), ("leave days", 2), ("vpn access", 3)}
+        assert concurrent_searches(store) == expected
+
+
+def test_single_connection_is_shared_safely_under_a_lock(conn) -> None:
+    store = PgVectorIndex(KeywordEmbedder(), conn)
+    store.sync([chunk(1, "refund"), chunk(2, "leave"), chunk(3, "vpn")])
+    expected = {("refund please", 1), ("leave days", 2), ("vpn access", 3)}
+    assert concurrent_searches(store) == expected

@@ -249,6 +249,19 @@ defense against poisoning.
 
 ## 11. Interfaces and operations (Stages 5-7)
 
+**Connection pool and rate limit (issue #9, 2026-12-14).** The API used one database
+connection for every request; FastAPI runs `def` endpoints in a thread pool, so
+concurrent requests shared it and one request's `commit` could end another's
+transaction. pgvector access now borrows a connection from a `psycopg_pool` pool
+(`EDI_DB_POOL_SIZE`, default 5; pgvector types and HNSW settings applied to each new
+connection). A single connection (CLI, tests) is still accepted and used under a lock.
+Each API key has a token bucket (`EDI_RATE_LIMIT_BURST` 10, `EDI_RATE_LIMIT_PER_MINUTE`
+60): 429 with `Retry-After` when empty, checked after authentication so invalid keys get
+401. Live check with the real pool and models: 16 concurrent `/search` requests all 200
+with the correct top document in 0.37 s; with a burst of 20, requests beyond it got 429
+and `Retry-After: 1`. Tests: 60 concurrent searches through a pool and through a locked
+single connection, token-bucket refill with a fake clock, per-key buckets, API 429.
+
 - **FastAPI:** Pydantic request/response models (422 on bad input), lifespan-managed
   Ollama client and database connection, `def` endpoints run in a thread pool. App factory
   lets tests inject a fake LLM.
@@ -269,7 +282,7 @@ defense against poisoning.
 
 ## 12. Tests and evaluation
 
-- `uv run pytest -q`: 132 tests pass, none need Ollama (fake embedders and LLMs).
+- `uv run pytest -q`: 138 tests pass, none need Ollama (fake embedders and LLMs).
 - `uv run edi-eval` (pgvector backend): RAG 14/15, Agent 11/11 (2026-12-14; same result
   on two consecutive runs). The failure is "What is the hotel limit per night in London?"
   (issue #5, investigation below).
@@ -410,7 +423,7 @@ Limitation: the generator and judge are the same model, so they may share blind 
   labelled dataset is needed to trust the 0.97. Classification depends on Ollama.
 - The four fixed business reports are company-wide totals available to every valid
   key; only `query_tickets` is scoped by department.
-- One shared database connection (use `psycopg_pool`), no rate limiting or HTTPS; the
-  MCP server has no authentication and trusts its local user.
+- The rate limiter is in-memory per process (several workers need a shared store such
+  as Redis); no HTTPS; the MCP server has no authentication and trusts its local user.
 - Not done: LangGraph, reranking, fine-tuning (LoRA),
   a web UI.

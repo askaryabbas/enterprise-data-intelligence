@@ -12,6 +12,7 @@ from enterprise_data_intelligence.classifier import train
 from enterprise_data_intelligence.llm import ChatResult, LLMError
 from enterprise_data_intelligence.models import Document
 from enterprise_data_intelligence.rag import VectorIndex, chunk_documents
+from enterprise_data_intelligence.ratelimit import RateLimiter
 
 DOCS = [
     Document(101, "Leave Policy", "HR", "Employees receive 20 leave days."),
@@ -43,7 +44,9 @@ class FakeLLM:
 
 @pytest.fixture
 def make_client(tmp_path):
-    def build(llm: FakeLLM | None = None) -> TestClient:
+    def build(
+        llm: FakeLLM | None = None, limiter: RateLimiter | None = None
+    ) -> TestClient:
         llm = llm or FakeLLM()
         index = VectorIndex(llm, chunk_documents(DOCS))
         services = Services(
@@ -53,6 +56,7 @@ def make_client(tmp_path):
             users=USERS,
             db_path=tmp_path / "edi.db",
             model_path=tmp_path / "model.joblib",
+            limiter=limiter or RateLimiter(per_minute=6000, burst=1000),
         )
         return TestClient(create_app(services), headers=ADMIN)
 
@@ -164,6 +168,22 @@ def test_ticket_query_is_scoped_by_the_api_key(make_client, tmp_path) -> None:
         assert denied.status_code == 403
         injected = client.post("/tickets/query", json={"status": "open' OR 1=1"})
         assert injected.status_code == 422
+
+
+def test_rate_limit_is_per_key_and_returns_retry_after(make_client) -> None:
+    limiter = RateLimiter(per_minute=6, burst=2, clock=lambda: 0.0)
+    with make_client(limiter=limiter) as client:
+        search = {"query": "leave"}
+        assert [client.post("/search", json=search).status_code for _ in range(2)] == [
+            200,
+            200,
+        ]
+        limited = client.post("/search", json=search)
+        assert limited.status_code == 429 and limited.headers["Retry-After"] == "10"
+        assert client.post("/search", json=search, headers=HR_ONLY).status_code == 200
+        assert client.get("/health").status_code == 200  # no key, not limited
+        bad_key = client.post("/search", json=search, headers={"X-API-Key": "x"})
+        assert bad_key.status_code == 401  # authentication is checked first
 
 
 def test_protected_endpoints_need_a_valid_key(make_client) -> None:

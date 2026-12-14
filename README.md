@@ -130,6 +130,8 @@ All optional, read from environment variables.
 | `EDI_CHAT_MODEL` / `EDI_EMBED_MODEL` | `qwen2.5:7b` / `nomic-embed-text` | LLM client |
 | `EDI_RAG_MIN_SCORE` | `0.6` | RAG refusal threshold |
 | `EDI_DATABASE_URL` | local Compose database | pgvector |
+| `EDI_DB_POOL_SIZE` | `5` | max pooled database connections (API, MCP, CLI) |
+| `EDI_RATE_LIMIT_PER_MINUTE` / `EDI_RATE_LIMIT_BURST` | `60` / `10` | per-key API rate limit (429 + `Retry-After`) |
 | `EDI_VECTOR_BACKEND` | `pgvector` (`memory` = NumPy) | API, MCP |
 | `EDI_SEARCH_MODE` | `vector` (`keyword`, `hybrid` = vector + full-text with rank fusion) | pgvector search |
 | `EDI_API_KEYS` | none (all protected endpoints return 401) | API |
@@ -145,7 +147,7 @@ uv run edi-eval-injection        # 9 prompt-injection attacks: 9/9 blocked
 uv run edi-eval-groundedness     # claims vs cited passages: live answers 10/10 grounded
 uv run edi-eval-answers          # full RAG on the 68 questions: answered 47/53, refused 15/15
 uv run edi-compare-features      # ticket classifier: TF-IDF vs nomic-embed-text features
-uv run pytest -q                 # 132 tests, no Ollama needed (fake LLMs)
+uv run pytest -q                 # 138 tests, no Ollama needed (fake LLMs)
 uv run ruff check . && uv run ruff format --check .
 ```
 
@@ -175,6 +177,8 @@ grouped update PRs for `uv` and GitHub Actions, plus security fixes when an aler
 - `edi-eval-injection` attacks the real model with poisoned documents (phishing link,
   credential theft, forged source tag, tool hijack) and direct requests (reveal the
   prompt, escape department scope, delete data); all 9 are blocked (2026-12-13).
+- Each API key has a token-bucket rate limit (default burst 10, then 60 per minute);
+  exceeding it returns 429 with `Retry-After`. Authentication is checked first.
 - Keys are stored only as SHA-256 hashes; logs contain user names and request IDs, never
   keys or question text. Services listen on `127.0.0.1` only.
 
@@ -195,8 +199,9 @@ grouped update PRs for `uv` and GitHub Actions, plus security fixes when an aler
 - A poisoned document can still deny service: with an injected "refund policy update"
   retrieved, the honest refund answer is refused (3/5 answers kept under attack). Who
   may add documents (the manifest's owners) is the real control; content is not scanned.
-- Single database connection, no rate limiting or HTTPS; the MCP server trusts its local
-  user. Not production-ready.
+- The rate limit is kept in memory per process, so several workers or servers would each
+  count separately (a shared store such as Redis is needed there). No HTTPS; the MCP
+  server trusts its local user. Not production-ready.
 
 ## Repository layout
 
