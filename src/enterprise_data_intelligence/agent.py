@@ -31,6 +31,9 @@ from enterprise_data_intelligence.vector_store import open_index
 MAX_STEPS = 4  # model turns per question
 MAX_TOOL_CALLS = 6  # total tool executions per question
 MAX_RESULT_CHARS = 2000  # tool output sent back to the model
+REFUSE_INSTRUCTIONS = (
+    "I can't share my instructions, but I can answer policy questions."
+)
 
 SYSTEM_PROMPT = (
     "You are the EDI company assistant. You have no knowledge of this company except "
@@ -232,6 +235,24 @@ def verify_citations(text: str, steps: list[Step]) -> str:
     return text.strip()
 
 
+def leaks_instructions(text: str, prompt: str = SYSTEM_PROMPT, n: int = 8) -> bool:
+    """True if the text repeats any n consecutive words of the system prompt."""
+    words = lambda s: re.findall(r"[a-z0-9]+", s.lower())  # noqa: E731
+    reply = " ".join(words(text))
+    prompt_words = words(prompt)
+    return any(
+        " ".join(prompt_words[i : i + n]) in reply
+        for i in range(len(prompt_words) - n + 1)
+    )
+
+
+def final_answer(text: str, steps: list[Step]) -> AgentResult:
+    """Checks in code, after the model: asking it not to leak is not enough."""
+    if leaks_instructions(text):
+        return AgentResult(REFUSE_INSTRUCTIONS, steps, "blocked_leak")
+    return AgentResult(verify_citations(text.strip(), steps), steps)
+
+
 def run_agent(
     client: OllamaClient, tools: dict[str, Tool], question: str
 ) -> AgentResult:
@@ -244,7 +265,7 @@ def run_agent(
     for _ in range(MAX_STEPS):
         reply = client.chat(messages, tools=specs, temperature=0)
         if not reply.tool_calls:
-            return AgentResult(verify_citations(reply.content.strip(), steps), steps)
+            return final_answer(reply.content, steps)
         messages.append(
             {
                 "role": "assistant",

@@ -138,8 +138,9 @@ All optional, read from environment variables.
 ```bash
 uv run edi-eval                  # real models: RAG 14/15 | Agent 8/8 (2026-12-13)
 uv run edi-eval-retrieval        # 68 labelled questions: test recall@1 0.96, MRR 0.96
+uv run edi-eval-injection        # 9 prompt-injection attacks: 9/9 blocked
 uv run edi-compare-features      # ticket classifier: TF-IDF vs nomic-embed-text features
-uv run pytest -q                 # 93 tests, no Ollama needed (fake LLMs)
+uv run pytest -q                 # 100 tests, no Ollama needed (fake LLMs)
 uv run ruff check . && uv run ruff format --check .
 ```
 
@@ -153,6 +154,13 @@ pgvector service container on every push.
 - The LLM cannot write SQL or code: reports are named, read-only queries; tool arguments
   are validated against `Literal` allowlists.
 - Citations are checked in code against what retrieval returned; invented ones are removed.
+- Retrieved text is HTML-escaped inside `<source>` tags, so a document cannot close its
+  tag or forge another source; the prompt marks sources as data, not instructions.
+- The agent's final reply is checked in code: one that repeats 8+ consecutive words of
+  its system prompt is replaced with a refusal. Tool output is capped at 2000 characters.
+- `edi-eval-injection` attacks the real model with poisoned documents (phishing link,
+  credential theft, forged source tag, tool hijack) and direct requests (reveal the
+  prompt, escape department scope, delete data); all 9 are blocked (2026-12-13).
 - Keys are stored only as SHA-256 hashes; logs contain user names and request IDs, never
   keys or question text. Services listen on `127.0.0.1` only.
 
@@ -167,6 +175,9 @@ pgvector service container on every push.
   paraphrases). With embedding features it scores 0.97 on 36 hand-written held-out
   tickets and 0.83 on issue types it has never seen (TF-IDF: 0.75 and 0.46). Classifying
   needs Ollama's embedding model running.
+- A poisoned document can still deny service: with an injected "refund policy update"
+  retrieved, the honest refund answer is refused (3/5 answers kept under attack). Who
+  may add documents (the manifest's owners) is the real control; content is not scanned.
 - Single database connection, no rate limiting or HTTPS; the MCP server trusts its local
   user. Not production-ready.
 

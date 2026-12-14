@@ -1,5 +1,6 @@
 """Retrieval-augmented generation over cleaned EDI documents, built from scratch."""
 
+import html
 import json
 import os
 from collections.abc import Collection
@@ -161,9 +162,12 @@ class VectorIndex:
 
 def build_prompt(question: str, hits: list[Hit]) -> list[dict[str, str]]:
     def tag(hit: Hit) -> str:
-        where = hit.chunk.location()  # omit when empty: a blank attribute confused
-        location = f' location="{where}"' if where else ""  # the model in testing
-        return f'<source id="{hit.chunk.doc_id}"{location}>{hit.chunk.text}</source>'
+        # Omit an empty location: a blank attribute made the model refuse in testing.
+        where = html.escape(hit.chunk.location())
+        location = f' location="{where}"' if where else ""
+        # Escape so a document cannot close its tag or forge another source.
+        text = html.escape(hit.chunk.text, quote=False)
+        return f'<source id="{hit.chunk.doc_id}"{location}>{text}</source>'
 
     sources = "\n".join(tag(hit) for hit in hits)
     system = (
@@ -173,7 +177,7 @@ def build_prompt(question: str, hits: list[Hit]) -> list[dict[str, str]]:
         "If the sources do not contain the answer, set sufficient to false, "
         f'source_ids to [], and answer exactly "{INSUFFICIENT}"'
     )
-    user = f"<sources>\n{sources}\n</sources>\n\nQuestion: {question}"
+    user = f"<sources>\n{sources}\n</sources>\n\nQuestion: {html.escape(question)}"
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
