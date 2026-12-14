@@ -1,0 +1,22 @@
+name: Feature or improvement
+description: New capability, evaluation or refactor
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or wrong today, with evidence if you have it.
+    validations:
+      required: true
+  - type: textarea
+    id: approach
+    attributes:
+      label: Approach
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Checks that prove it works (tests, evaluation numbers, commands).
+    validations:
+      required: true
