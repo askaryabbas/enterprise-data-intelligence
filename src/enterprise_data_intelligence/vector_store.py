@@ -2,14 +2,16 @@
 
 import hashlib
 import os
+import threading
 from collections import Counter
-from collections.abc import Collection, Generator
+from collections.abc import Collection, Generator, Iterator
 from contextlib import contextmanager
 from typing import Literal
 
 import numpy as np
 import psycopg
 from pgvector.psycopg import register_vector
+from psycopg_pool import ConnectionPool, PoolTimeout
 
 from enterprise_data_intelligence.llm import OllamaClient
 from enterprise_data_intelligence.rag import (
@@ -31,6 +33,7 @@ DIMENSIONS = 768  # nomic-embed-text output size
 SearchMode = Literal["vector", "keyword", "hybrid"]
 SEARCH_MODE: SearchMode = os.getenv("EDI_SEARCH_MODE", "vector")  # type: ignore[assignment]
 CANDIDATES = 20  # per list before fusion
+POOL_SIZE = int(os.getenv("EDI_DB_POOL_SIZE", "5"))  # max concurrent DB connections
 RRF_K = 60  # standard reciprocal-rank-fusion constant
 
 SCHEMA = f"""
@@ -98,13 +101,38 @@ class StaleIndexError(RuntimeError):
     """Stored chunks differ from the current documents."""
 
 
-def connect(url: str = DATABASE_URL) -> psycopg.Connection:
-    conn = psycopg.connect(url, connect_timeout=5)
+def configure(conn: psycopg.Connection) -> None:
+    """Per-connection setup, for single connections and for each pooled one."""
     conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
     conn.execute("SET hnsw.iterative_scan = strict_order")  # keep k rows when filtering
     conn.commit()
     register_vector(conn)  # numpy arrays <-> vector columns
+
+
+def connect(url: str = DATABASE_URL) -> psycopg.Connection:
+    conn = psycopg.connect(url, connect_timeout=5)
+    configure(conn)
     return conn
+
+
+def open_pool(url: str = DATABASE_URL, max_size: int = POOL_SIZE) -> ConnectionPool:
+    """Each request borrows its own connection; one shared connection would let
+    concurrent requests interleave statements and commit each other's work."""
+    pool = ConnectionPool(
+        url,
+        min_size=1,
+        max_size=max_size,
+        configure=configure,
+        kwargs={"connect_timeout": 5},
+        timeout=10,  # seconds to wait for a free connection before failing
+        open=False,
+    )
+    try:
+        pool.open(wait=True, timeout=10)
+    except PoolTimeout:
+        pool.close()  # stop its background reconnect attempts
+        raise
+    return pool
 
 
 Row = tuple[int, int, str, str, str, str, int | None, str]
@@ -138,12 +166,14 @@ def chunk_rows(chunks: list[Chunk]) -> list[Row]:
 
 
 class PgVectorIndex:
-    """Same search interface as rag.VectorIndex, but stored in Postgres."""
+    """Same search interface as rag.VectorIndex, but stored in Postgres. Accepts a
+    connection pool (the API) or a single connection (CLI and tests, used under a
+    lock so concurrent callers take turns)."""
 
     def __init__(
         self,
         client: OllamaClient,
-        conn: psycopg.Connection,
+        conn: psycopg.Connection | ConnectionPool,
         mode: SearchMode = SEARCH_MODE,
     ):
         if mode not in ("vector", "keyword", "hybrid"):
@@ -151,14 +181,25 @@ class PgVectorIndex:
         self.client = client
         self.conn = conn
         self.mode = mode
-        with conn.transaction():
-            conn.execute(SCHEMA)
+        self._lock = threading.Lock()
+        with self._connection() as c, c.transaction():
+            c.execute(SCHEMA)
+
+    @contextmanager
+    def _connection(self) -> Iterator[psycopg.Connection]:
+        if isinstance(self.conn, ConnectionPool):
+            with self.conn.connection() as conn:  # returned to the pool afterwards
+                yield conn
+        else:
+            with self._lock:
+                yield self.conn
 
     def stored_hashes(self) -> dict[tuple[int, int], str]:
-        rows = self.conn.execute(
-            "SELECT doc_id, chunk_index, content_hash FROM chunks"
-        ).fetchall()
-        self.conn.commit()
+        with self._connection() as conn:
+            rows = conn.execute(
+                "SELECT doc_id, chunk_index, content_hash FROM chunks"
+            ).fetchall()
+            conn.commit()
         return {(doc_id, index): digest for doc_id, index, digest in rows}
 
     def sync(self, chunks: list[Chunk]) -> tuple[int, int]:
@@ -183,7 +224,11 @@ class PgVectorIndex:
                 )
             upserts = [(*row, v) for (row, _), v in zip(changed, vectors, strict=True)]
         keys = [(row[0], row[1]) for row in rows]
-        with self.conn.transaction(), self.conn.cursor() as cursor:  # all or nothing
+        with (
+            self._connection() as conn,
+            conn.transaction(),  # all or nothing
+            conn.cursor() as cursor,
+        ):
             if upserts:
                 cursor.executemany(UPSERT, upserts)
             cursor.execute(
@@ -219,8 +264,9 @@ class PgVectorIndex:
         return reciprocal_rank_fusion([vector, keyword])[:k]
 
     def _run(self, sql: str, params: dict, k: int) -> list[Hit]:
-        rows = self.conn.execute(sql, {**params, "k": k}).fetchall()
-        self.conn.commit()  # end the read transaction
+        with self._connection() as conn:
+            rows = conn.execute(sql, {**params, "k": k}).fetchall()
+            conn.commit()  # end the read transaction
         return [
             Hit(Chunk(doc_id, title, department, text, section, page), float(score))
             for doc_id, _, title, department, text, section, page, score in rows
@@ -251,14 +297,14 @@ def open_index(
         yield VectorIndex(client, chunks)
         return
     try:
-        conn = connect()
-    except psycopg.OperationalError as error:
+        pool = open_pool()
+    except (psycopg.OperationalError, PoolTimeout) as error:
         raise RuntimeError(
             "Postgres unreachable; run `docker compose up -d --wait` "
             "or use --backend memory"
         ) from error
-    with conn:
-        store = PgVectorIndex(client, conn)
+    with pool:
+        store = PgVectorIndex(client, pool)
         if not store.is_current(chunks):
             raise StaleIndexError(
                 "pgvector index is out of date; run `uv run edi-index`"

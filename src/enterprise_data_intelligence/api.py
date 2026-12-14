@@ -30,6 +30,7 @@ from enterprise_data_intelligence.llm import LLMError, OllamaClient
 from enterprise_data_intelligence.logging_config import configure_logging
 from enterprise_data_intelligence.models import Document
 from enterprise_data_intelligence.rag import Retriever, load_corpus
+from enterprise_data_intelligence.ratelimit import RateLimiter
 from enterprise_data_intelligence.vector_store import open_index
 
 logger = logging.getLogger("edi.api")
@@ -52,6 +53,7 @@ class Services:
     users: dict[str, User] = field(default_factory=dict)  # sha256(key) -> user
     db_path: Path = DB_PATH
     model_path: Path = MODEL_PATH
+    limiter: RateLimiter = field(default_factory=RateLimiter.from_env)
 
 
 class SearchRequest(BaseModel):
@@ -110,6 +112,12 @@ def current_user(
     if user is None:
         raise HTTPException(status_code=401, detail="missing or invalid API key")
     request.state.user = user.name  # for the request log, never the key itself
+    if wait := services.limiter.take(user.name):
+        raise HTTPException(
+            status_code=429,
+            detail="rate limit exceeded",
+            headers={"Retry-After": str(wait)},
+        )
     return user
 
 
