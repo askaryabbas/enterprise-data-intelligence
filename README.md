@@ -147,6 +147,14 @@ uv run ruff check . && uv run ruff format --check .
 pgvector integration tests skip when the database is down; CI runs them against a real
 pgvector service container on every push.
 
+## Development workflow
+
+Work is tracked in GitHub Issues and the project board. Each change is made on a branch
+named after its issue (for example `feat/2-groundedness-eval`) and merged through a pull
+request whose description says `Closes #n`. CI runs ruff, pytest and the pgvector tests on
+every pull request; merged branches are deleted automatically. Dependabot opens monthly
+grouped update PRs for `uv` and GitHub Actions, plus security fixes when an alert appears.
+
 ## Security model
 
 - Permissions come from the API key, never from the model: a prompt-injected request for
