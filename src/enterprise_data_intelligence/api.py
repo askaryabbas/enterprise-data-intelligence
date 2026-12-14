@@ -18,7 +18,12 @@ from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
 from enterprise_data_intelligence.agent import build_tools, business_report, run_agent
-from enterprise_data_intelligence.analytics import DB_PATH
+from enterprise_data_intelligence.analytics import (
+    DB_PATH,
+    NotAuthorized,
+    TicketQuery,
+    query_tickets,
+)
 from enterprise_data_intelligence.auth import User, hash_key, load_users
 from enterprise_data_intelligence.classifier import MODEL_PATH, classify, load_model
 from enterprise_data_intelligence.llm import LLMError, OllamaClient
@@ -216,6 +221,15 @@ def create_app(services: Services | None = None) -> FastAPI:
         except ValueError as error:
             raise HTTPException(status_code=503, detail=str(error)) from error
         return ClassifyResponse(**classify(model, body.text))
+
+    @app.post("/tickets/query")
+    def tickets_query(body: TicketQuery, services: ServicesDep, user: UserDep) -> dict:
+        try:
+            return query_tickets(body, services.db_path, user.departments)
+        except NotAuthorized as error:
+            raise HTTPException(status_code=403, detail=str(error)) from error
+        except ValueError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
 
     @app.get("/metrics/{report}")
     def metrics(report: ReportName, services: ServicesDep, user: UserDep) -> dict:

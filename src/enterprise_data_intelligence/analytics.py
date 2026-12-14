@@ -3,8 +3,10 @@
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from typing import Annotated, Literal
 
 import pandas as pd
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from enterprise_data_intelligence.config import PROCESSED_DIR, RAW_DIR
 
@@ -100,6 +102,105 @@ def run_query(name: str, db_path: Path = DB_PATH) -> pd.DataFrame:
         raise ValueError(f"Unknown query: {name}")
     with closing(sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)) as conn:
         return pd.read_sql_query(QUERIES[name], conn)
+
+
+Month = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+GROUP_COLUMNS = {  # identifiers come only from this mapping, never from input text
+    "department": "department",
+    "priority": "priority",
+    "channel": "channel",
+    "status": "status",
+    "month": "substr(created_at, 1, 7)",
+}
+MAX_ROWS = 50
+
+
+class NotAuthorized(ValueError):
+    """The caller's API key does not cover the requested department."""
+
+
+class TicketQuery(BaseModel):
+    """Filters on support tickets. Every field is a closed choice or a validated month,
+    so the model can shape a query but never write SQL."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    department: Literal["HR", "Finance", "IT"] | None = None
+    priority: Literal["low", "medium", "high"] | None = None
+    channel: Literal["email", "chat", "phone"] | None = None
+    status: Literal["open", "closed"] | None = None
+    month: Month | None = Field(None, description="One month only, YYYY-MM")
+    start_month: Month | None = Field(None, description="Range start, YYYY-MM")
+    end_month: Month | None = Field(None, description="Range end, YYYY-MM")
+    group_by: Literal["department", "priority", "channel", "status", "month"] | None = (
+        None
+    )
+
+    @model_validator(mode="after")
+    def months_in_order(self) -> "TicketQuery":
+        if self.month and (self.start_month or self.end_month):
+            raise ValueError("use month or start_month/end_month, not both")
+        if self.start_month and self.end_month and self.start_month > self.end_month:
+            raise ValueError("start_month must not be after end_month")
+        return self
+
+
+def ticket_sql(
+    query: TicketQuery, departments: frozenset[str] | None = None
+) -> tuple[str, list[str]]:
+    """Builds parameterized SQL. departments is the caller's scope (None = all)."""
+    if departments is not None and query.department not in (None, *departments):
+        raise NotAuthorized(f"not authorized for department {query.department}")
+    conditions, params = [], []
+    for column in ("department", "priority", "channel", "status"):
+        if (value := getattr(query, column)) is not None:
+            conditions.append(f"{column} = ?")
+            params.append(value)
+    if query.department is None and departments is not None:
+        scope = sorted(departments)
+        conditions.append(f"department IN ({', '.join('?' * len(scope))})")
+        params.extend(scope)
+    if query.month:
+        conditions.append("substr(created_at, 1, 7) = ?")
+        params.append(query.month)
+    if query.start_month:
+        conditions.append("substr(created_at, 1, 7) >= ?")
+        params.append(query.start_month)
+    if query.end_month:
+        conditions.append("substr(created_at, 1, 7) <= ?")
+        params.append(query.end_month)
+    group = GROUP_COLUMNS[query.group_by] if query.group_by else None
+    select = f"{group} AS {query.group_by}, " if group else ""
+    sql = (
+        f"SELECT {select}COUNT(*) AS tickets, "
+        "ROUND(AVG(resolution_hours), 1) AS avg_resolution_hours FROM tickets"
+    )
+    if conditions:
+        sql += " WHERE " + " AND ".join(conditions)
+    if group:
+        sql += f" GROUP BY {group} ORDER BY {group}"
+    return sql + f" LIMIT {MAX_ROWS}", params
+
+
+def query_tickets(
+    query: TicketQuery,
+    db_path: Path = DB_PATH,
+    departments: frozenset[str] | None = None,
+) -> dict:
+    if not db_path.exists():
+        raise ValueError("analytics database missing; run `uv run edi-analytics` first")
+    sql, params = ticket_sql(query, departments)
+    with closing(sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)) as conn:
+        frame = pd.read_sql_query(sql, conn, params=params)
+    rows = frame.astype(object).where(frame.notna(), None).to_dict(orient="records")
+    filters = query.model_dump(exclude_none=True, exclude={"group_by"})
+    scope = sorted(departments) if departments is not None else "all"
+    return {
+        "filters": filters,
+        "group_by": query.group_by,
+        "scope": scope,
+        "rows": rows,
+    }
 
 
 def main() -> None:

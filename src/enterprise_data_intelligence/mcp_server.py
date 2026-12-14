@@ -13,7 +13,7 @@ from mcp_types import ToolAnnotations
 from pydantic import Field
 
 from enterprise_data_intelligence.agent import business_report
-from enterprise_data_intelligence.analytics import DB_PATH
+from enterprise_data_intelligence.analytics import DB_PATH, TicketQuery, query_tickets
 from enterprise_data_intelligence.classifier import (
     MODEL_PATH,
     Embed,
@@ -87,6 +87,16 @@ def build_server(
         try:
             return business_report(report, db_path)
         except ValueError as error:  # expected failure: tell the client why
+            raise ToolError(str(error)) from error
+
+    @server.tool(annotations=READ_ONLY)
+    def query_support_tickets(query: TicketQuery) -> dict:
+        """Count support tickets and average resolution hours, filtered by
+        department, priority, channel, status and month range (YYYY-MM), optionally
+        grouped by one field. Parameterized SQL; no free-text SQL is accepted."""
+        try:
+            return query_tickets(query, db_path)
+        except ValueError as error:
             raise ToolError(str(error)) from error
 
     @server.tool(annotations=READ_ONLY)

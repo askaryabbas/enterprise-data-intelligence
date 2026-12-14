@@ -196,7 +196,7 @@ limited to 20 MB and 300 pages, and a PDF with no text layer is rejected ("needs
 ## 10. Agent
 
 Tools: `search_documents`, `get_department_document_count`, `get_business_data`,
-`classify_ticket`, `calculate_business_metrics`. Max 4 model turns and 6 tool calls.
+`query_tickets`, `classify_ticket`, `calculate_business_metrics`. Max 4 model turns and 6 tool calls.
 Arguments are validated with Pydantic before running; unknown tools are rejected.
 
 Notable failures found and fixed:
@@ -204,6 +204,21 @@ Notable failures found and fixed:
   invented a citation: grounded the policy tool in RAG and verified citations in code.
 - The model appended "Source ID: [n]" to a SQL answer: the invented ID and the empty
   label are now removed.
+
+### Safe filtered ticket queries (`query_tickets`, issue #6)
+
+The model fills a `TicketQuery`: department, priority, channel and status are `Literal`
+choices, months match `YYYY-MM`, `group_by` is one of five fields, and unknown fields are
+rejected (`extra="forbid"`). Code builds the SQL: column names come from a fixed mapping,
+values are `?` parameters, the connection is read-only and results are capped at 50 rows.
+The caller's departments (API key) are added as a SQL filter; asking for another
+department raises `NotAuthorized` (HTTP 403 on `POST /tickets/query`). Tests send SQL
+injection strings in every field and check they are rejected before any SQL runs.
+
+Live finding (2026-12-14): for "open IT tickets in March 2026" the model set only
+`start_month`, so the query counted March to June (9 instead of 4) and the answer said
+"in March". The SQL was right; the schema made the common case easy to get wrong. A
+single `month` field (not combinable with a range) fixed it: agent 11/11 on two runs.
 
 ### Prompt injection (`injection_eval.py`, `tests/test_injection.py`)
 
@@ -254,8 +269,8 @@ defense against poisoning.
 
 ## 12. Tests and evaluation
 
-- `uv run pytest -q`: 108 tests pass, none need Ollama (fake embedders and LLMs).
-- `uv run edi-eval` (pgvector backend): RAG 14/15, Agent 8/8 (end-to-end answers; same
+- `uv run pytest -q`: 125 tests pass, none need Ollama (fake embedders and LLMs).
+- `uv run edi-eval` (pgvector backend): RAG 14/15, Agent 11/11 (2026-12-14) (end-to-end answers; same
   result on two consecutive runs). The failure: "What is the hotel limit per night in
   London?" is refused although the Hotels passage is retrieved (0.71): the model does
   not apply "$350 in high-cost cities: New York, London..." to London. A general
@@ -336,7 +351,8 @@ Limitation: the generator and judge are the same model, so they may share blind 
   numbered headings; tables and multi-column layouts are not reconstructed.
 - Ticket data is still synthetic and the hand-written test set has 36 tickets; a real
   labelled dataset is needed to trust the 0.97. Classification depends on Ollama.
-- Business reports are company-wide totals available to every valid key.
+- The four fixed business reports are company-wide totals available to every valid
+  key; only `query_tickets` is scoped by department.
 - One shared database connection (use `psycopg_pool`), no rate limiting or HTTPS; the
   MCP server has no authentication and trusts its local user.
 - Not done: LangGraph, hybrid keyword + vector search, reranking, fine-tuning (LoRA),

@@ -51,6 +51,7 @@ def test_tools_are_listed_with_schemas_and_read_only_hints(server) -> None:
         "search_documents",
         "count_documents",
         "get_business_report",
+        "query_support_tickets",
         "classify_ticket",
     }
     search = next(t for t in tools if t.name == "search_documents")
@@ -100,3 +101,16 @@ def test_documents_are_readable_as_resources(server) -> None:
             await client.read_resource("edi://documents/999")
 
     run(server, read_missing)
+
+
+def test_ticket_query_tool_validates_and_reports_missing_database(server) -> None:
+    bad = run(
+        server,
+        lambda c: c.call_tool("query_support_tickets", {"query": {"status": "x"}}),
+    )
+    assert bad.is_error
+    missing = run(
+        server,
+        lambda c: c.call_tool("query_support_tickets", {"query": {"status": "open"}}),
+    )
+    assert missing.is_error and "edi-analytics" in missing.content[0].text

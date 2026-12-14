@@ -20,7 +20,8 @@ data/raw ─┬─ documents.json/jsonl/API ─> ETL (validate, normalize, dedup
 
              ┌──────────── agent (qwen2.5:7b, bounded tool loop) ────────────┐
  question ──>│ search_documents │ get_department_document_count │            │──> answer + [doc ids]
-             │ get_business_data │ classify_ticket │ calculate_business_metrics │
+             │ get_business_data │ query_tickets │ classify_ticket            │
+             │ calculate_business_metrics                                     │
              └────────────────────────────────────────────────────────────────┘
  interfaces: CLI (edi-ask) · FastAPI (API keys, department permissions) · MCP server (stdio)
 ```
@@ -30,13 +31,13 @@ data/raw ─┬─ documents.json/jsonl/API ─> ETL (validate, normalize, dedup
 | Area | What it does | Module |
 |---|---|---|
 | ETL | Batch and streaming ingestion (JSON, JSONL, HTTP API), validation, first-valid-ID dedup | `pipeline.py`, `stream_*.py`, `sources/` |
-| Analytics | Pandas cleaning and summaries; SQLite with JOIN, CTE and `LAG()` window reports | `synthetic.py`, `analytics.py` |
+| Analytics | Pandas cleaning and summaries; SQLite with JOIN, CTE and `LAG()` window reports; filtered ticket queries from validated fields as parameterized SQL, scoped by API key | `synthetic.py`, `analytics.py` |
 | ML | Support-ticket department classifier with honest grouped evaluation and confidence threshold | `classifier.py` |
 | Documents | PDF and DOCX parsing into headed sections with page numbers; header removal; size, page and manifest validation | `file_ingest.py` |
 | Vector search | pgvector table with HNSW index, content-hash incremental sync, stale-index detection, department filter | `vector_store.py` |
 | RAG | Section-aware chunking with overlap, score threshold, grounded prompt, structured output, citation verification with section and page, refusal | `rag.py` |
 | Agent | Allowlisted tools, Pydantic argument validation, step and tool-call limits | `agent.py` |
-| API | FastAPI: `/health`, `/search`, `/ask`, `/classify`, `/metrics/{report}` | `api.py` |
+| API | FastAPI: `/health`, `/search`, `/ask`, `/classify`, `/metrics/{report}`, `/tickets/query` | `api.py` |
 | MCP | Read-only tools and `edi://documents` resources for any MCP client | `mcp_server.py` |
 | Security | SHA-256-hashed API keys, per-key department permissions, read-only SQL, no code execution | `auth.py` |
 | Operations | JSON request logs with request IDs, Docker image, Compose, GitHub Actions CI | `logging_config.py`, `Dockerfile` |
@@ -136,12 +137,12 @@ All optional, read from environment variables.
 ## Evaluation and tests
 
 ```bash
-uv run edi-eval                  # real models: RAG 14/15 | Agent 8/8 (2026-12-13)
+uv run edi-eval                  # real models: RAG 14/15 | Agent 11/11 (2026-12-14)
 uv run edi-eval-retrieval        # 68 labelled questions: test recall@1 0.96, MRR 0.96
 uv run edi-eval-injection        # 9 prompt-injection attacks: 9/9 blocked
 uv run edi-eval-groundedness     # claims vs cited passages: live answers 10/10 grounded
 uv run edi-compare-features      # ticket classifier: TF-IDF vs nomic-embed-text features
-uv run pytest -q                 # 108 tests, no Ollama needed (fake LLMs)
+uv run pytest -q                 # 125 tests, no Ollama needed (fake LLMs)
 uv run ruff check . && uv run ruff format --check .
 ```
 
@@ -160,8 +161,9 @@ grouped update PRs for `uv` and GitHub Actions, plus security fixes when an aler
 
 - Permissions come from the API key, never from the model: a prompt-injected request for
   another department's data is filtered in SQL before retrieval.
-- The LLM cannot write SQL or code: reports are named, read-only queries; tool arguments
-  are validated against `Literal` allowlists.
+- The LLM cannot write SQL or code: reports are named, read-only queries; filtered ticket
+  queries are built in code from `Literal` fields with `?` parameters and scoped to the
+  key's departments; tool arguments are validated and unknown fields rejected.
 - Citations are checked in code against what retrieval returned; invented ones are removed.
 - Retrieved text is HTML-escaped inside `<source>` tags, so a document cannot close its
   tag or forge another source; the prompt marks sources as data, not instructions.
@@ -175,7 +177,7 @@ grouped update PRs for `uv` and GitHub Actions, plus security fixes when an aler
 
 ## Limitations
 
-- Synthetic data and small evaluation sets (68 retrieval, 15 RAG, 8 agent questions,
+- Synthetic data and small evaluation sets (68 retrieval, 15 RAG, 11 agent questions,
   24 labelled groundedness answers). The groundedness judge is the same 7B model that
   writes the answers; it caught 13/13 ungrounded labelled answers but also flagged 2 of
   11 faithful ones.
