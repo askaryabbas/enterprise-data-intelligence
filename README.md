@@ -141,8 +141,9 @@ uv run edi-eval                  # real models: RAG 14/15 | Agent 11/11 (2026-12
 uv run edi-eval-retrieval        # 68 labelled questions: test recall@1 0.96, MRR 0.96
 uv run edi-eval-injection        # 9 prompt-injection attacks: 9/9 blocked
 uv run edi-eval-groundedness     # claims vs cited passages: live answers 10/10 grounded
+uv run edi-eval-answers          # full RAG on the 68 questions: answered 47/53, refused 15/15
 uv run edi-compare-features      # ticket classifier: TF-IDF vs nomic-embed-text features
-uv run pytest -q                 # 125 tests, no Ollama needed (fake LLMs)
+uv run pytest -q                 # 128 tests, no Ollama needed (fake LLMs)
 uv run ruff check . && uv run ruff format --check .
 ```
 
