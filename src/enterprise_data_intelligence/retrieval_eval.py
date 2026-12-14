@@ -156,19 +156,49 @@ def report(results: list[Result], threshold: float) -> str:
     return "\n".join(lines)
 
 
+def compare_modes(index, cases: list[Case]) -> str:
+    """Retrieval metrics for each search mode on the same questions."""
+    lines = [
+        "| Mode | Split | Recall@1 | Recall@3 | MRR |",
+        "|---|---|---|---|---|",
+    ]
+    for mode in ("vector", "keyword", "hybrid"):
+        index.mode = mode
+        results = retrieve(index, cases)
+        for split in ("dev", "test"):
+            m = retrieval_metrics([r for r in results if r.case.split == split])
+            lines.append(
+                f"| {mode} | {split} | {m['recall@1']:.2f} | "
+                f"{m[f'recall@{K}']:.2f} | {m['mrr']:.2f} |"
+            )
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate retrieval quality")
     parser.add_argument("--backend", choices=["pgvector", "memory"], default="pgvector")
+    parser.add_argument(
+        "--compare", action="store_true", help="vector vs keyword vs hybrid (pgvector)"
+    )
     args = parser.parse_args()
+    if args.compare and args.backend != "pgvector":
+        parser.error("--compare needs the pgvector backend")
     cases = load_cases()
     documents, chunks = load_corpus()
     with (
         OllamaClient() as client,
         open_index(client, chunks, args.backend) as index,
     ):
+        if args.compare:
+            print(compare_modes(index, cases))
+            return
         results = retrieve(index, cases)
     threshold = calibrate([r for r in results if r.case.split == "dev"])
-    print(f"{len(cases)} questions, {len(documents)} documents, backend={args.backend}")
+    mode = getattr(index, "mode", "vector")
+    print(
+        f"{len(cases)} questions, {len(documents)} documents, "
+        f"backend={args.backend}, mode={mode}"
+    )
     print(report(results, threshold))
 
 

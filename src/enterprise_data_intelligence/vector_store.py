@@ -28,6 +28,10 @@ DATABASE_URL = os.getenv(
     "EDI_DATABASE_URL", "postgresql://edi:edi_local_dev@127.0.0.1:5433/edi"
 )
 DIMENSIONS = 768  # nomic-embed-text output size
+SearchMode = Literal["vector", "keyword", "hybrid"]
+SEARCH_MODE: SearchMode = os.getenv("EDI_SEARCH_MODE", "vector")  # type: ignore[assignment]
+CANDIDATES = 20  # per list before fusion
+RRF_K = 60  # standard reciprocal-rank-fusion constant
 
 SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS chunks (
@@ -44,6 +48,9 @@ CREATE INDEX IF NOT EXISTS chunks_embedding_hnsw
 ALTER TABLE chunks ADD COLUMN IF NOT EXISTS section text NOT NULL DEFAULT '';
 ALTER TABLE chunks ADD COLUMN IF NOT EXISTS page integer;
 ALTER TABLE chunks ADD COLUMN IF NOT EXISTS content_hash text NOT NULL DEFAULT '';
+ALTER TABLE chunks ADD COLUMN IF NOT EXISTS search_text tsvector
+    GENERATED ALWAYS AS (to_tsvector('english', text)) STORED;
+CREATE INDEX IF NOT EXISTS chunks_search_text_gin ON chunks USING gin (search_text);
 """
 
 UPSERT = """
@@ -57,12 +64,32 @@ SET title = EXCLUDED.title, department = EXCLUDED.department, text = EXCLUDED.te
     content_hash = EXCLUDED.content_hash, embedding = EXCLUDED.embedding
 """
 
-SEARCH = """
-SELECT doc_id, title, department, text, section, page,
-       1 - (embedding <=> %(q)s) AS score
+COLUMNS = "doc_id, chunk_index, title, department, text, section, page"
+IN_SCOPE = (
+    "(%(departments)s::text[] IS NULL OR department = ANY(%(departments)s::text[]))"
+)
+
+SEARCH = f"""
+SELECT {COLUMNS}, 1 - (embedding <=> %(q)s) AS score
 FROM chunks
-WHERE %(departments)s::text[] IS NULL OR department = ANY(%(departments)s::text[])
+WHERE {IN_SCOPE}
 ORDER BY embedding <=> %(q)s
+LIMIT %(k)s
+"""
+
+# Any word of the question may match (OR of its stemmed, quoted lexemes); stop words
+# are dropped by to_tsvector. Hits keep their cosine score so thresholds still apply.
+KEYWORD_SEARCH = f"""
+WITH q AS (
+    SELECT array_to_string(ARRAY(
+        SELECT quote_literal(lexeme)
+        FROM unnest(tsvector_to_array(to_tsvector('english', %(text)s))) AS lexeme
+    ), ' | ')::tsquery AS query
+)
+SELECT {COLUMNS}, 1 - (embedding <=> %(q)s) AS score
+FROM chunks, q
+WHERE search_text @@ q.query AND {IN_SCOPE}
+ORDER BY ts_rank_cd(search_text, q.query) DESC, doc_id, chunk_index
 LIMIT %(k)s
 """
 
@@ -113,9 +140,17 @@ def chunk_rows(chunks: list[Chunk]) -> list[Row]:
 class PgVectorIndex:
     """Same search interface as rag.VectorIndex, but stored in Postgres."""
 
-    def __init__(self, client: OllamaClient, conn: psycopg.Connection):
+    def __init__(
+        self,
+        client: OllamaClient,
+        conn: psycopg.Connection,
+        mode: SearchMode = SEARCH_MODE,
+    ):
+        if mode not in ("vector", "keyword", "hybrid"):
+            raise ValueError(f"unknown search mode {mode!r}")
         self.client = client
         self.conn = conn
+        self.mode = mode
         with conn.transaction():
             conn.execute(SCHEMA)
 
@@ -170,16 +205,39 @@ class PgVectorIndex:
             raise ValueError("query must not be empty")
         if k < 1:
             raise ValueError("k must be >= 1")
-        vector = normalize(self.client.embed([QUERY_PREFIX + query])[0])
-        allowed = list(departments) if departments is not None else None
-        rows = self.conn.execute(
-            SEARCH, {"q": vector, "k": k, "departments": allowed}
-        ).fetchall()
+        params = {
+            "q": normalize(self.client.embed([QUERY_PREFIX + query])[0]),
+            "text": query,
+            "departments": list(departments) if departments is not None else None,
+        }
+        if self.mode == "vector":
+            return self._run(SEARCH, params, k)
+        if self.mode == "keyword":
+            return self._run(KEYWORD_SEARCH, params, k)
+        vector = self._run(SEARCH, params, CANDIDATES)
+        keyword = self._run(KEYWORD_SEARCH, params, CANDIDATES)
+        return reciprocal_rank_fusion([vector, keyword])[:k]
+
+    def _run(self, sql: str, params: dict, k: int) -> list[Hit]:
+        rows = self.conn.execute(sql, {**params, "k": k}).fetchall()
         self.conn.commit()  # end the read transaction
         return [
             Hit(Chunk(doc_id, title, department, text, section, page), float(score))
-            for doc_id, title, department, text, section, page, score in rows
+            for doc_id, _, title, department, text, section, page, score in rows
         ]
+
+
+def reciprocal_rank_fusion(rankings: list[list[Hit]], k: int = RRF_K) -> list[Hit]:
+    """Order chunks by the sum of 1 / (k + rank) over the lists they appear in.
+    Ranks, not scores, are combined: cosine and ts_rank are on different scales."""
+    fused: dict[Chunk, float] = {}
+    hits: dict[Chunk, Hit] = {}
+    for ranking in rankings:
+        for rank, hit in enumerate(ranking, start=1):
+            fused[hit.chunk] = fused.get(hit.chunk, 0.0) + 1 / (k + rank)
+            hits[hit.chunk] = hit
+    order = sorted(fused, key=lambda chunk: (-fused[chunk], -hits[chunk].score))
+    return [hits[chunk] for chunk in order]
 
 
 @contextmanager

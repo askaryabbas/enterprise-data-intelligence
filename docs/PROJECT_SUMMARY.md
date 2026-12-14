@@ -269,7 +269,7 @@ defense against poisoning.
 
 ## 12. Tests and evaluation
 
-- `uv run pytest -q`: 128 tests pass, none need Ollama (fake embedders and LLMs).
+- `uv run pytest -q`: 132 tests pass, none need Ollama (fake embedders and LLMs).
 - `uv run edi-eval` (pgvector backend): RAG 14/15, Agent 11/11 (2026-12-14; same result
   on two consecutive runs). The failure is "What is the hotel limit per night in London?"
   (issue #5, investigation below).
@@ -337,6 +337,33 @@ accuracy 0.89. Errors (2026-12-13):
   abbreviations and synonyms score lower; the correct document was still ranked first.
 - Wrong top document: "money-back period for purchases" ranked expenses above refunds.
 
+### Hybrid search (issue #8, 2026-12-14)
+
+`EDI_SEARCH_MODE=vector|keyword|hybrid`. Keyword search uses a generated `tsvector`
+column (English stemming, GIN index) and ORs the question's quoted lexemes, so natural
+questions match on any content word. Hybrid takes the top 20 of each list and fuses them
+with reciprocal rank fusion (score = sum of 1/(60 + rank)); ranks are combined because
+cosine and `ts_rank_cd` are on different scales. Every hit keeps its cosine score, so
+the 0.60 refusal threshold means the same in all modes.
+
+`uv run edi-eval-retrieval --compare`, same 68 questions:
+
+| Mode | Dev recall@1 | Dev MRR | Test recall@1 | Test MRR |
+|---|---|---|---|---|
+| vector | 1.00 | 1.00 | 0.96 | 0.96 |
+| keyword | 0.80 | 0.82 | 0.83 | 0.84 |
+| hybrid | 0.87 | 0.92 | 0.96 | 0.96 |
+
+Keyword search never fixed a vector miss; it added noise: the long handbook chunks (201)
+share common words ("days", "employees", "deadline") with many questions and outrank
+the right policy. The only test miss ("money-back period") is missed by both, so no
+weighting could beat vector on this test set. The questions are paraphrases, where
+embeddings are strong; keyword search usually helps with exact identifiers (form
+numbers, product codes, error codes), which this set does not contain. Writing such
+questions after seeing these results would bias the comparison, so vector stays the
+default and a labelled exact-term set is the next step if documents with identifiers
+are added.
+
 Recall@k = share of answerable questions whose document is in the top k. MRR = mean of
 1/rank of the correct document (0 if missing). The threshold is chosen on dev and
 reported on test so it is not tuned on the data it is judged on.
@@ -385,5 +412,5 @@ Limitation: the generator and judge are the same model, so they may share blind 
   key; only `query_tickets` is scoped by department.
 - One shared database connection (use `psycopg_pool`), no rate limiting or HTTPS; the
   MCP server has no authentication and trusts its local user.
-- Not done: LangGraph, hybrid keyword + vector search, reranking, fine-tuning (LoRA),
+- Not done: LangGraph, reranking, fine-tuning (LoRA),
   a web UI.
