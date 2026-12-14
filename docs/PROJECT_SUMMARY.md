@@ -254,7 +254,7 @@ defense against poisoning.
 
 ## 12. Tests and evaluation
 
-- `uv run pytest -q`: 100 tests pass, none need Ollama (fake embedders and LLMs).
+- `uv run pytest -q`: 108 tests pass, none need Ollama (fake embedders and LLMs).
 - `uv run edi-eval` (pgvector backend): RAG 14/15, Agent 8/8 (end-to-end answers; same
   result on two consecutive runs). The failure: "What is the hotel limit per night in
   London?" is refused although the Hotels passage is retrieved (0.71): the model does
@@ -295,6 +295,40 @@ accuracy 0.89. Errors (2026-12-13):
 Recall@k = share of answerable questions whose document is in the top k. MRR = mean of
 1/rank of the correct document (0 if missing). The threshold is chosen on dev and
 reported on test so it is not tuned on the data it is judged on.
+
+### Groundedness (`groundedness.py`, issue #2)
+
+`uv run edi-eval-groundedness` asks whether *everything* an answer says is supported by
+the passages it cites (`edi-eval` only checks one expected fact and the cited document).
+Two checks; an answer is grounded only if both pass:
+
+1. Numbers: every number in the answer (digits or number words, `$1,500` = `1500`) must
+   appear in the cited passages.
+2. LLM judge: qwen2.5:7b splits the answer into claims and labels each supported or not
+   (structured output, passages escaped and marked as data).
+
+The judge was validated before use on `data/eval/groundedness_labels.jsonl`: 24
+hand-written answers over real passages, 11 faithful and 13 ungrounded (changed number,
+added claim, contradiction, wrong rule applied). Positive class = ungrounded.
+2026-12-14, two identical runs:
+
+| Check | Accuracy | Precision | Recall |
+|---|---|---|---|
+| Numbers only | 0.75 | 1.00 | 0.54 |
+| LLM judge | 0.92 | 0.87 | 1.00 |
+| Combined | 0.92 | 0.87 | 1.00 |
+
+The number check never raises a false alarm but misses anything without a new number
+("all unused days carry over", "$250 in London", where $250 is in the passage). The judge
+caught all 13 bad answers and wrongly flagged 2 faithful ones: it rewrote "approval from
+the manager and also a director" into a claim it then rejected, and rejected "$100 for
+international travel". The prompt was not tuned to these 24 cases, to avoid fitting the
+judge to its own test set.
+
+Live: 10/10 real RAG answers to the answerable `edi-eval` questions are grounded (London
+is refused, so not judged). The answers are short ("30 days"), so this mainly shows the
+system does not add details; the labelled set is what shows the judge can catch them.
+Limitation: the generator and judge are the same model, so they may share blind spots.
 
 ## 13. Known limits and next steps
 

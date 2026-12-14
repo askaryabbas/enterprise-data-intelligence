@@ -139,8 +139,9 @@ All optional, read from environment variables.
 uv run edi-eval                  # real models: RAG 14/15 | Agent 8/8 (2026-12-13)
 uv run edi-eval-retrieval        # 68 labelled questions: test recall@1 0.96, MRR 0.96
 uv run edi-eval-injection        # 9 prompt-injection attacks: 9/9 blocked
+uv run edi-eval-groundedness     # claims vs cited passages: live answers 10/10 grounded
 uv run edi-compare-features      # ticket classifier: TF-IDF vs nomic-embed-text features
-uv run pytest -q                 # 100 tests, no Ollama needed (fake LLMs)
+uv run pytest -q                 # 108 tests, no Ollama needed (fake LLMs)
 uv run ruff check . && uv run ruff format --check .
 ```
 
@@ -174,7 +175,10 @@ grouped update PRs for `uv` and GitHub Actions, plus security fixes when an aler
 
 ## Limitations
 
-- Synthetic data and small evaluation sets (68 retrieval, 15 RAG, 8 agent questions).
+- Synthetic data and small evaluation sets (68 retrieval, 15 RAG, 8 agent questions,
+  24 labelled groundedness answers). The groundedness judge is the same 7B model that
+  writes the answers; it caught 13/13 ungrounded labelled answers but also flagged 2 of
+  11 faithful ones.
 - PDFs need a text layer (no OCR for scans) and numbered headings like `3. Hotels`;
   tables and multi-column layouts are not reconstructed. Citations name one section per
   document. A single similarity threshold cannot separate near-miss questions in the
