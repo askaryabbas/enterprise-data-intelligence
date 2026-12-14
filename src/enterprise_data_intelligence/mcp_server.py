@@ -22,7 +22,7 @@ from enterprise_data_intelligence.classifier import (
 )
 from enterprise_data_intelligence.llm import LLMError, OllamaClient
 from enterprise_data_intelligence.models import Document
-from enterprise_data_intelligence.rag import Retriever, chunk_documents, load_documents
+from enterprise_data_intelligence.rag import Retriever, load_corpus
 from enterprise_data_intelligence.vector_store import open_index
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
@@ -69,6 +69,7 @@ def build_server(
                 "doc_id": hit.chunk.doc_id,
                 "title": hit.chunk.title,
                 "department": hit.chunk.department,
+                "location": hit.chunk.location(),
                 "text": hit.chunk.text,
                 "score": round(hit.score, 4),
             }
@@ -119,11 +120,11 @@ def build_server(
 
 
 def main() -> None:
-    documents = load_documents()
+    documents, chunks = load_corpus()
     backend = os.getenv("EDI_VECTOR_BACKEND", "pgvector")
     with (
         OllamaClient() as client,
-        open_index(client, chunk_documents(documents), backend) as index,
+        open_index(client, chunks, backend) as index,
     ):
         build_server(index, documents, embed=client.embed).run("stdio")
 

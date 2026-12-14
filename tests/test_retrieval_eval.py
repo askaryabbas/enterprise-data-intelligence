@@ -18,13 +18,14 @@ QUESTIONS = Path(__file__).resolve().parents[1] / "data/eval/retrieval_questions
 
 
 def result(doc_id, ranked, score, split="dev") -> Result:
-    return Result(Case("q", doc_id, split), ranked, score)
+    return Result(Case("q", [] if doc_id is None else [doc_id], split), ranked, score)
 
 
 def test_reciprocal_rank() -> None:
-    assert reciprocal_rank([7, 3, 9], 7) == 1.0
-    assert reciprocal_rank([7, 3, 9], 9) == pytest.approx(1 / 3)
-    assert reciprocal_rank([7, 3, 9], 5) == 0.0
+    assert reciprocal_rank([7, 3, 9], [7]) == 1.0
+    assert reciprocal_rank([7, 3, 9], [9]) == pytest.approx(1 / 3)
+    assert reciprocal_rank([7, 3, 9], [5]) == 0.0
+    assert reciprocal_rank([7, 3, 9], [9, 3]) == 0.5  # first relevant one counts
 
 
 def test_retrieval_metrics_ignore_unanswerable_questions() -> None:
@@ -61,23 +62,16 @@ def test_retrieve_deduplicates_chunks_of_the_same_document() -> None:
             chunk = lambda doc_id: Chunk(doc_id, "t", "HR", "x")  # noqa: E731
             return [Hit(chunk(4), 0.9), Hit(chunk(4), 0.8), Hit(chunk(2), 0.7)]
 
-    [r] = retrieve(FakeIndex(), [Case("q", 2, "dev")])
+    [r] = retrieve(FakeIndex(), [Case("q", [2], "dev")])
     assert (r.ranked_ids, r.top_score) == ([4, 2], 0.9)
 
 
 def test_question_set_is_balanced_and_labelled() -> None:
     cases = load_cases(QUESTIONS)
-    assert len(cases) == 50
+    assert len(cases) == 68
     assert {c.split for c in cases} == {"dev", "test"}
+    every_doc = {101, 102, 103, 104, 107, 108, 110, 201, 202, 203}
     for split in ("dev", "test"):
         part = [c for c in cases if c.split == split]
-        assert any(c.doc_id is None for c in part)  # refusals are tested in both
-        assert {c.doc_id for c in part if c.doc_id} == {
-            101,
-            102,
-            103,
-            104,
-            107,
-            108,
-            110,
-        }
+        assert any(not c.answerable for c in part)  # refusals are tested in both
+        assert {i for c in part for i in c.doc_ids} == every_doc

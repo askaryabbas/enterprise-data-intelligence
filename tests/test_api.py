@@ -78,6 +78,7 @@ def test_search_ranks_documents_and_validates_input(make_client) -> None:
                 "doc_id": 102,
                 "title": "Refund Policy",
                 "department": "Finance",
+                "location": "",
                 "score": 1.0,
             }
         ]

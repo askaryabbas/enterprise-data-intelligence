@@ -24,7 +24,7 @@ from enterprise_data_intelligence.classifier import MODEL_PATH, classify, load_m
 from enterprise_data_intelligence.llm import LLMError, OllamaClient
 from enterprise_data_intelligence.logging_config import configure_logging
 from enterprise_data_intelligence.models import Document
-from enterprise_data_intelligence.rag import Retriever, chunk_documents, load_documents
+from enterprise_data_intelligence.rag import Retriever, load_corpus
 from enterprise_data_intelligence.vector_store import open_index
 
 logger = logging.getLogger("edi.api")
@@ -58,6 +58,7 @@ class SearchHit(BaseModel):
     doc_id: int
     title: str
     department: str
+    location: str  # section and page, e.g. "4. Hotels, p. 2"; "" for JSON policies
     score: float
 
 
@@ -120,8 +121,7 @@ def create_app(services: Services | None = None) -> FastAPI:
             yield
             return
         backend = os.getenv("EDI_VECTOR_BACKEND", "pgvector")
-        documents = load_documents()
-        chunks = chunk_documents(documents)
+        documents, chunks = load_corpus()
         users = load_users()
         if not users:
             logger.warning(
@@ -181,6 +181,7 @@ def create_app(services: Services | None = None) -> FastAPI:
                 doc_id=hit.chunk.doc_id,
                 title=hit.chunk.title,
                 department=hit.chunk.department,
+                location=hit.chunk.location(),
                 score=round(hit.score, 4),
             )
             for hit in hits

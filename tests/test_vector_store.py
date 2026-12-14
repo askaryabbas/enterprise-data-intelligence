@@ -99,3 +99,29 @@ def test_memory_backend_needs_no_database() -> None:
     with open_index(KeywordEmbedder(), [chunk(1, "vpn")], "memory") as index:
         assert isinstance(index, VectorIndex)
         assert index.search("vpn", k=1)[0].chunk.doc_id == 1
+
+
+def test_sync_embeds_only_new_or_changed_chunks(conn) -> None:
+    class Counting(KeywordEmbedder):
+        calls: list[int] = []
+
+        def embed(self, texts):
+            self.calls.append(len(texts))
+            return super().embed(texts)
+
+    embedder = Counting()
+    store = PgVectorIndex(embedder, conn)
+    chunks = [chunk(1, "refund"), chunk(2, "leave"), chunk(3, "vpn")]
+    assert store.sync(chunks) == (3, 3)
+    assert store.sync(chunks) == (0, 3)  # nothing changed: no embedding calls
+    assert store.sync([chunks[0], chunk(2, "leave updated"), chunks[2]]) == (1, 3)
+    assert embedder.calls == [3, 1]
+
+
+def test_section_and_page_round_trip_for_citations(conn) -> None:
+    store = PgVectorIndex(KeywordEmbedder(), conn)
+    pdf_chunk = Chunk(7, "Travel", "Finance", "refund limits", "4. Hotels", 2)
+    store.sync([pdf_chunk, chunk(1, "leave")])
+    [hit] = store.search("refund", k=1)
+    assert hit.chunk == pdf_chunk
+    assert hit.chunk.location() == "4. Hotels, p. 2"

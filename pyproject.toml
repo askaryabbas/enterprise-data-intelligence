@@ -16,6 +16,8 @@ dependencies = [
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
+    "pypdf>=7.3.1",
+    "python-docx>=1.2.0",
     "scikit-learn>=1.9.1",
     "uvicorn>=0.56.0",
 ]
@@ -31,6 +33,7 @@ edi-generate = "enterprise_data_intelligence.synthetic:main"
 edi-analytics = "enterprise_data_intelligence.analytics:main"
 edi-train = "enterprise_data_intelligence.classifier:main"
 edi-index = "enterprise_data_intelligence.vector_store:main"
+edi-ingest-files = "enterprise_data_intelligence.file_ingest:main"
 edi-api = "enterprise_data_intelligence.api:main"
 edi-mcp = "enterprise_data_intelligence.mcp_server:main"
 edi-api-key = "enterprise_data_intelligence.auth:main"
@@ -41,6 +44,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "fpdf2>=2.9.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]

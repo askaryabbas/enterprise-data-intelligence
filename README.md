@@ -11,9 +11,10 @@ PostgreSQL/pgvector and Docker; no paid APIs, synthetic data only.
 ## Architecture
 
 ```text
-data/raw ─┬─ documents.json/jsonl/API ─> ETL (validate, normalize, dedupe) ─> documents.json
-          │                                   └─> chunk + embed (nomic-embed-text, 768-d)
-          │                                         └─> PostgreSQL + pgvector (HNSW, cosine)
+data/raw ─┬─ documents.json/jsonl/API ─> ETL (validate, normalize, dedupe) ─> documents.json ─┐
+          ├─ policies/*.pdf|*.docx + manifest ─> parse sections + pages ─> file_documents.json ┤
+          │        chunk by section with overlap + embed (nomic-embed-text, 768-d) <───────────┘
+          │          └─> PostgreSQL + pgvector (HNSW, cosine; only changed chunks re-embedded)
           └─ tickets/sales/departments.csv ─> Pandas cleaning ─> SQLite (named read-only reports)
                                               └─> nomic-embed-text + LogisticRegression ticket classifier
 
@@ -31,8 +32,9 @@ data/raw ─┬─ documents.json/jsonl/API ─> ETL (validate, normalize, dedup
 | ETL | Batch and streaming ingestion (JSON, JSONL, HTTP API), validation, first-valid-ID dedup | `pipeline.py`, `stream_*.py`, `sources/` |
 | Analytics | Pandas cleaning and summaries; SQLite with JOIN, CTE and `LAG()` window reports | `synthetic.py`, `analytics.py` |
 | ML | Support-ticket department classifier with honest grouped evaluation and confidence threshold | `classifier.py` |
-| Vector search | pgvector table with HNSW index, idempotent sync, stale-index detection, department filter | `vector_store.py` |
-| RAG | Score threshold, grounded prompt, structured output, citation verification, refusal | `rag.py` |
+| Documents | PDF and DOCX parsing into headed sections with page numbers; header removal; size, page and manifest validation | `file_ingest.py` |
+| Vector search | pgvector table with HNSW index, content-hash incremental sync, stale-index detection, department filter | `vector_store.py` |
+| RAG | Section-aware chunking with overlap, score threshold, grounded prompt, structured output, citation verification with section and page, refusal | `rag.py` |
 | Agent | Allowlisted tools, Pydantic argument validation, step and tool-call limits | `agent.py` |
 | API | FastAPI: `/health`, `/search`, `/ask`, `/classify`, `/metrics/{report}` | `api.py` |
 | MCP | Read-only tools and `edi://documents` resources for any MCP client | `mcp_server.py` |
@@ -64,12 +66,16 @@ Build the data, model and index (each step is repeatable):
 
 ```bash
 uv run edi-batch        # policies ETL       -> data/processed/documents.json
+uv run edi-ingest-files # PDF/DOCX policies  -> data/processed/file_documents.json
 uv run edi-analytics    # tickets and sales  -> data/processed/edi.db
 uv run edi-train        # ticket classifier  -> data/processed/models/ticket_classifier.joblib
 uv run edi-index        # embeddings         -> pgvector table `chunks`
 ```
 
 `data/raw/*.csv` are committed; `uv run edi-generate` recreates them identically (seed 42).
+`data/raw/policies/` holds three synthetic multi-page policy files (one DOCX, two PDFs) and
+a `manifest.json` that assigns each file its id, title and department (permissions depend
+on it). `scripts/make_sample_policies.py` regenerates them.
 
 ## Use it
 
@@ -130,10 +136,10 @@ All optional, read from environment variables.
 ## Evaluation and tests
 
 ```bash
-uv run edi-eval                  # real models: RAG 9/9 | Agent 8/8 (2026-12-13)
-uv run edi-eval-retrieval        # 50 labelled questions: test recall@1 0.93, MRR 0.96
+uv run edi-eval                  # real models: RAG 14/15 | Agent 8/8 (2026-12-13)
+uv run edi-eval-retrieval        # 68 labelled questions: test recall@1 0.96, MRR 0.96
 uv run edi-compare-features      # ticket classifier: TF-IDF vs nomic-embed-text features
-uv run pytest -q                 # 83 tests, no Ollama needed (fake LLMs)
+uv run pytest -q                 # 93 tests, no Ollama needed (fake LLMs)
 uv run ruff check . && uv run ruff format --check .
 ```
 
@@ -152,7 +158,11 @@ pgvector service container on every push.
 
 ## Limitations
 
-- Synthetic data and small evaluation sets (50 retrieval, 9 RAG, 8 agent questions).
+- Synthetic data and small evaluation sets (68 retrieval, 15 RAG, 8 agent questions).
+- PDFs need a text layer (no OCR for scans) and numbered headings like `3. Hotels`;
+  tables and multi-column layouts are not reconstructed. Citations name one section per
+  document. A single similarity threshold cannot separate near-miss questions in the
+  richer corpus; the grounded prompt's sufficiency check is the second guard.
 - The ticket classifier is trained on synthetic tickets (18 base sentences plus 180 LLM
   paraphrases). With embedding features it scores 0.97 on 36 hand-written held-out
   tickets and 0.83 on issue types it has never seen (TF-IDF: 0.75 and 0.46). Classifying

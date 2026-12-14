@@ -1,50 +1,68 @@
-{"question": "How many vacation days do I get per year?", "doc_id": 101, "split": "dev"}
-{"question": "What is my yearly PTO allowance?", "doc_id": 101, "split": "test"}
-{"question": "How much holiday entitlement do staff have?", "doc_id": 101, "split": "dev"}
-{"question": "Can I take time off, and how much of it is paid?", "doc_id": 101, "split": "test"}
-{"question": "How many days off with pay does an employee get each year?", "doc_id": 101, "split": "dev"}
-{"question": "Can a customer return a product and get their money back?", "doc_id": 102, "split": "dev"}
-{"question": "What is the money-back period for purchases?", "doc_id": 102, "split": "test"}
-{"question": "A customer bought something three weeks ago, can they still get a refund?", "doc_id": 102, "split": "dev"}
-{"question": "How long do customers have to get reimbursed for an order?", "doc_id": 102, "split": "test"}
-{"question": "A client wants their payment returned, what is the deadline?", "doc_id": 102, "split": "dev"}
-{"question": "Do I need two-step verification to log in?", "doc_id": 103, "split": "dev"}
-{"question": "Is 2FA required for company accounts?", "doc_id": 103, "split": "test"}
-{"question": "What are the login security requirements?", "doc_id": 103, "split": "dev"}
-{"question": "Must I use an authenticator code when signing in?", "doc_id": 103, "split": "test"}
-{"question": "Is a password alone enough to access company systems?", "doc_id": 103, "split": "dev"}
-{"question": "Can I work from home?", "doc_id": 104, "split": "dev"}
-{"question": "How many days per week am I allowed to telecommute?", "doc_id": 104, "split": "test"}
-{"question": "What is the hybrid work arrangement?", "doc_id": 104, "split": "dev"}
-{"question": "Am I allowed to work from home every day?", "doc_id": 104, "split": "test"}
-{"question": "How often can staff work outside the office?", "doc_id": 104, "split": "dev"}
-{"question": "When do I need to file my receipts for reimbursement?", "doc_id": 107, "split": "dev"}
-{"question": "How long do I have to claim business travel costs?", "doc_id": 107, "split": "test"}
-{"question": "I paid for a client lunch, when must I submit the claim?", "doc_id": 107, "split": "dev"}
-{"question": "What is the deadline for expense reports?", "doc_id": 107, "split": "test"}
-{"question": "How soon should employees hand in their spending claims?", "doc_id": 107, "split": "dev"}
-{"question": "What do new hires have to do in their first week?", "doc_id": 108, "split": "dev"}
-{"question": "Is there an induction program for new staff?", "doc_id": 108, "split": "test"}
-{"question": "What is required when someone joins the company?", "doc_id": 108, "split": "dev"}
-{"question": "Do newly hired employees attend a welcome session?", "doc_id": 108, "split": "test"}
-{"question": "What should I do on my first day at work?", "doc_id": 108, "split": "dev"}
-{"question": "How much maternity leave do mothers get?", "doc_id": 110, "split": "dev"}
-{"question": "Is there paternity leave for new fathers?", "doc_id": 110, "split": "test"}
-{"question": "How long can I take off after having a baby?", "doc_id": 110, "split": "dev"}
-{"question": "How many weeks of paid leave do new parents get?", "doc_id": 110, "split": "test"}
-{"question": "What leave is available when an employee's child is born?", "doc_id": 110, "split": "dev"}
-{"question": "How many sick days do employees get?", "doc_id": null, "split": "dev"}
-{"question": "Is there bereavement leave?", "doc_id": null, "split": "test"}
-{"question": "What is the dress code?", "doc_id": null, "split": "dev"}
-{"question": "Does the company offer pet insurance?", "doc_id": null, "split": "test"}
-{"question": "What is the 401k match?", "doc_id": null, "split": "dev"}
-{"question": "How do I book business travel?", "doc_id": null, "split": "test"}
-{"question": "What is the policy on using a company car?", "doc_id": null, "split": "dev"}
-{"question": "Can I bring my dog to the office?", "doc_id": null, "split": "test"}
-{"question": "What are the office opening hours?", "doc_id": null, "split": "dev"}
-{"question": "How are performance reviews conducted?", "doc_id": null, "split": "test"}
-{"question": "What is the overtime pay rate?", "doc_id": null, "split": "dev"}
-{"question": "Can employees accept gifts from vendors?", "doc_id": null, "split": "test"}
-{"question": "What laptop models does IT provide?", "doc_id": null, "split": "dev"}
-{"question": "What is the capital of France?", "doc_id": null, "split": "test"}
-{"question": "Who won the 2022 football world cup?", "doc_id": null, "split": "dev"}
+{"question": "How many vacation days do I get per year?", "doc_ids": [101, 201], "split": "dev"}
+{"question": "What is my yearly PTO allowance?", "doc_ids": [101, 201], "split": "test"}
+{"question": "How much holiday entitlement do staff have?", "doc_ids": [101, 201], "split": "dev"}
+{"question": "Can I take time off, and how much of it is paid?", "doc_ids": [101, 201], "split": "test"}
+{"question": "How many days off with pay does an employee get each year?", "doc_ids": [101, 201], "split": "dev"}
+{"question": "Can a customer return a product and get their money back?", "doc_ids": [102], "split": "dev"}
+{"question": "What is the money-back period for purchases?", "doc_ids": [102], "split": "test"}
+{"question": "A customer bought something three weeks ago, can they still get a refund?", "doc_ids": [102], "split": "dev"}
+{"question": "How long do customers have to get reimbursed for an order?", "doc_ids": [102], "split": "test"}
+{"question": "A client wants their payment returned, what is the deadline?", "doc_ids": [102], "split": "dev"}
+{"question": "Do I need two-step verification to log in?", "doc_ids": [103, 203], "split": "dev"}
+{"question": "Is 2FA required for company accounts?", "doc_ids": [103, 203], "split": "test"}
+{"question": "What are the login security requirements?", "doc_ids": [103, 203], "split": "dev"}
+{"question": "Must I use an authenticator code when signing in?", "doc_ids": [103, 203], "split": "test"}
+{"question": "Is a password alone enough to access company systems?", "doc_ids": [103, 203], "split": "dev"}
+{"question": "Can I work from home?", "doc_ids": [104, 201], "split": "dev"}
+{"question": "How many days per week am I allowed to telecommute?", "doc_ids": [104, 201], "split": "test"}
+{"question": "What is the hybrid work arrangement?", "doc_ids": [104, 201], "split": "dev"}
+{"question": "Am I allowed to work from home every day?", "doc_ids": [104, 201], "split": "test"}
+{"question": "How often can staff work outside the office?", "doc_ids": [104, 201], "split": "dev"}
+{"question": "When do I need to file my receipts for reimbursement?", "doc_ids": [107, 202], "split": "dev"}
+{"question": "How long do I have to claim business travel costs?", "doc_ids": [107, 202], "split": "test"}
+{"question": "I paid for a client lunch, when must I submit the claim?", "doc_ids": [107, 202], "split": "dev"}
+{"question": "What is the deadline for expense reports?", "doc_ids": [107, 202], "split": "test"}
+{"question": "How soon should employees hand in their spending claims?", "doc_ids": [107, 202], "split": "dev"}
+{"question": "What do new hires have to do in their first week?", "doc_ids": [108, 201], "split": "dev"}
+{"question": "Is there an induction program for new staff?", "doc_ids": [108, 201], "split": "test"}
+{"question": "What is required when someone joins the company?", "doc_ids": [108, 201], "split": "dev"}
+{"question": "Do newly hired employees attend a welcome session?", "doc_ids": [108, 201], "split": "test"}
+{"question": "What should I do on my first day at work?", "doc_ids": [108, 201], "split": "dev"}
+{"question": "How much maternity leave do mothers get?", "doc_ids": [110, 201], "split": "dev"}
+{"question": "Is there paternity leave for new fathers?", "doc_ids": [110, 201], "split": "test"}
+{"question": "How long can I take off after having a baby?", "doc_ids": [110, 201], "split": "dev"}
+{"question": "How many weeks of paid leave do new parents get?", "doc_ids": [110, 201], "split": "test"}
+{"question": "What leave is available when an employee's child is born?", "doc_ids": [110, 201], "split": "dev"}
+{"question": "How many sick days do employees get?", "doc_ids": [], "split": "dev"}
+{"question": "Is there bereavement leave?", "doc_ids": [], "split": "test"}
+{"question": "What is the dress code?", "doc_ids": [], "split": "dev"}
+{"question": "Does the company offer pet insurance?", "doc_ids": [], "split": "test"}
+{"question": "What is the 401k match?", "doc_ids": [], "split": "dev"}
+{"question": "How do I book business travel?", "doc_ids": [], "split": "test"}
+{"question": "What is the policy on using a company car?", "doc_ids": [], "split": "dev"}
+{"question": "Can I bring my dog to the office?", "doc_ids": [], "split": "test"}
+{"question": "What are the office opening hours?", "doc_ids": [], "split": "dev"}
+{"question": "How are performance reviews conducted?", "doc_ids": [], "split": "test"}
+{"question": "What is the overtime pay rate?", "doc_ids": [], "split": "dev"}
+{"question": "Can employees accept gifts from vendors?", "doc_ids": [], "split": "test"}
+{"question": "What laptop models does IT provide?", "doc_ids": [], "split": "dev"}
+{"question": "What is the capital of France?", "doc_ids": [], "split": "test"}
+{"question": "Who won the 2022 football world cup?", "doc_ids": [], "split": "dev"}
+{"question": "How many unused vacation days can roll over to next year?", "doc_ids": [201], "split": "dev"}
+{"question": "How long is the probation period for new hires?", "doc_ids": [201], "split": "test"}
+{"question": "How much money do I get each year for courses and conferences?", "doc_ids": [201], "split": "dev"}
+{"question": "What bonus do I get if a friend I recommend gets hired?", "doc_ids": [201], "split": "test"}
+{"question": "How much notice do I have to give when I quit?", "doc_ids": [201], "split": "dev"}
+{"question": "Is there an allowance for my home internet when working remotely?", "doc_ids": [201], "split": "test"}
+{"question": "What is the nightly hotel limit in London?", "doc_ids": [202], "split": "dev"}
+{"question": "How much can I spend on food per day on an international trip?", "doc_ids": [202], "split": "test"}
+{"question": "Can I fly premium economy on a long flight?", "doc_ids": [202], "split": "dev"}
+{"question": "What is the reimbursement rate for driving my own car?", "doc_ids": [202], "split": "test"}
+{"question": "Who has to approve a claim above one thousand dollars?", "doc_ids": [202], "split": "dev"}
+{"question": "Do I need a receipt for a small purchase?", "doc_ids": [202], "split": "test"}
+{"question": "How long must my password be?", "doc_ids": [203], "split": "dev"}
+{"question": "Can I use a USB stick on my work laptop?", "doc_ids": [203], "split": "test"}
+{"question": "How quickly must I report a phishing email?", "doc_ids": [203], "split": "dev"}
+{"question": "After how long does my screen lock automatically?", "doc_ids": [203], "split": "test"}
+{"question": "What are the data sensitivity levels?", "doc_ids": [203], "split": "dev"}
+{"question": "Can I install software that is not in the catalog?", "doc_ids": [203], "split": "test"}

@@ -1,5 +1,6 @@
 """Persistent vector store: document chunks and embeddings in PostgreSQL + pgvector."""
 
+import hashlib
 import os
 from collections import Counter
 from collections.abc import Collection, Generator
@@ -18,8 +19,7 @@ from enterprise_data_intelligence.rag import (
     Hit,
     Retriever,
     VectorIndex,
-    chunk_documents,
-    load_documents,
+    load_corpus,
     normalize,
 )
 
@@ -41,18 +41,25 @@ CREATE TABLE IF NOT EXISTS chunks (
 );
 CREATE INDEX IF NOT EXISTS chunks_embedding_hnsw
     ON chunks USING hnsw (embedding vector_cosine_ops);
+ALTER TABLE chunks ADD COLUMN IF NOT EXISTS section text NOT NULL DEFAULT '';
+ALTER TABLE chunks ADD COLUMN IF NOT EXISTS page integer;
+ALTER TABLE chunks ADD COLUMN IF NOT EXISTS content_hash text NOT NULL DEFAULT '';
 """
 
 UPSERT = """
-INSERT INTO chunks (doc_id, chunk_index, title, department, text, embedding)
-VALUES (%s, %s, %s, %s, %s, %s)
+INSERT INTO chunks
+    (doc_id, chunk_index, title, department, text, section, page, content_hash,
+     embedding)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
 ON CONFLICT (doc_id, chunk_index) DO UPDATE
-SET title = EXCLUDED.title, department = EXCLUDED.department,
-    text = EXCLUDED.text, embedding = EXCLUDED.embedding
+SET title = EXCLUDED.title, department = EXCLUDED.department, text = EXCLUDED.text,
+    section = EXCLUDED.section, page = EXCLUDED.page,
+    content_hash = EXCLUDED.content_hash, embedding = EXCLUDED.embedding
 """
 
 SEARCH = """
-SELECT doc_id, title, department, text, 1 - (embedding <=> %(q)s) AS score
+SELECT doc_id, title, department, text, section, page,
+       1 - (embedding <=> %(q)s) AS score
 FROM chunks
 WHERE %(departments)s::text[] IS NULL OR department = ANY(%(departments)s::text[])
 ORDER BY embedding <=> %(q)s
@@ -73,8 +80,17 @@ def connect(url: str = DATABASE_URL) -> psycopg.Connection:
     return conn
 
 
-def chunk_rows(chunks: list[Chunk]) -> list[tuple[int, int, str, str, str]]:
-    """(doc_id, chunk_index, title, department, text): one row per chunk."""
+Row = tuple[int, int, str, str, str, str, int | None, str]
+
+
+def content_hash(chunk: Chunk) -> str:
+    """Changes whenever anything stored or embedded for the chunk changes."""
+    fields = [chunk.title, chunk.department, chunk.text, chunk.section, chunk.page]
+    return hashlib.sha256(repr(fields).encode()).hexdigest()
+
+
+def chunk_rows(chunks: list[Chunk]) -> list[Row]:
+    """(doc_id, chunk_index, title, department, text, section, page, hash)."""
     positions: Counter[int] = Counter()
     rows = []
     for chunk in chunks:
@@ -85,6 +101,9 @@ def chunk_rows(chunks: list[Chunk]) -> list[tuple[int, int, str, str, str]]:
                 chunk.title,
                 chunk.department,
                 chunk.text,
+                chunk.section,
+                chunk.page,
+                content_hash(chunk),
             )
         )
         positions[chunk.doc_id] += 1
@@ -100,34 +119,49 @@ class PgVectorIndex:
         with conn.transaction():
             conn.execute(SCHEMA)
 
-    def sync(self, chunks: list[Chunk]) -> int:
-        """Embed and upsert chunks; delete rows for chunks that no longer exist."""
+    def stored_hashes(self) -> dict[tuple[int, int], str]:
+        rows = self.conn.execute(
+            "SELECT doc_id, chunk_index, content_hash FROM chunks"
+        ).fetchall()
+        self.conn.commit()
+        return {(doc_id, index): digest for doc_id, index, digest in rows}
+
+    def sync(self, chunks: list[Chunk]) -> tuple[int, int]:
+        """Embed only new or changed chunks, upsert them, and delete rows for chunks
+        that no longer exist, in one transaction. Returns (embedded, total)."""
         if not chunks:
             raise ValueError("Cannot index an empty chunk list")
-        vectors = normalize(self.client.embed([DOC_PREFIX + c.text for c in chunks]))
-        if vectors.shape != (len(chunks), DIMENSIONS):
-            raise ValueError(f"expected {DIMENSIONS}-d embeddings, got {vectors.shape}")
-        rows = [
-            (*row, vector)
-            for row, vector in zip(chunk_rows(chunks), vectors, strict=True)
+        rows = chunk_rows(chunks)
+        stored = self.stored_hashes()
+        changed = [
+            (row, chunk)
+            for row, chunk in zip(rows, chunks, strict=True)
+            if stored.get((row[0], row[1])) != row[7]
         ]
+        upserts = []
+        if changed:
+            texts = [DOC_PREFIX + chunk.text for _, chunk in changed]
+            vectors = normalize(self.client.embed(texts))
+            if vectors.shape != (len(changed), DIMENSIONS):
+                raise ValueError(
+                    f"expected {DIMENSIONS}-d embeddings, got {vectors.shape}"
+                )
+            upserts = [(*row, v) for (row, _), v in zip(changed, vectors, strict=True)]
         keys = [(row[0], row[1]) for row in rows]
         with self.conn.transaction(), self.conn.cursor() as cursor:  # all or nothing
-            cursor.executemany(UPSERT, rows)
+            if upserts:
+                cursor.executemany(UPSERT, upserts)
             cursor.execute(
                 "DELETE FROM chunks WHERE (doc_id, chunk_index) "
                 "NOT IN (SELECT * FROM unnest(%s::int[], %s::int[]))",
                 ([key[0] for key in keys], [key[1] for key in keys]),
             )
-        return len(rows)
+        return len(upserts), len(rows)
 
     def is_current(self, chunks: list[Chunk]) -> bool:
         """True when the table holds exactly these chunks (no re-embedding needed)."""
-        stored = self.conn.execute(
-            "SELECT doc_id, chunk_index, title, department, text FROM chunks"
-        ).fetchall()
-        self.conn.commit()
-        return set(stored) == set(chunk_rows(chunks))
+        expected = {(row[0], row[1]): row[7] for row in chunk_rows(chunks)}
+        return self.stored_hashes() == expected
 
     def search(
         self, query: str, k: int = 3, departments: Collection[str] | None = None
@@ -143,8 +177,8 @@ class PgVectorIndex:
         ).fetchall()
         self.conn.commit()  # end the read transaction
         return [
-            Hit(Chunk(doc_id, title, department, text), float(score))
-            for doc_id, title, department, text, score in rows
+            Hit(Chunk(doc_id, title, department, text, section, page), float(score))
+            for doc_id, title, department, text, section, page, score in rows
         ]
 
 
@@ -175,8 +209,7 @@ def open_index(
 
 
 def main() -> None:
-    documents = load_documents()
-    chunks = chunk_documents(documents)
+    documents, chunks = load_corpus()
     questions = [
         "How long do customers have to request a refund?",
         "How many remote work days are allowed?",
@@ -188,7 +221,11 @@ def main() -> None:
         raise SystemExit("Postgres unreachable; run `docker compose up -d --wait`")
     with OllamaClient() as client, conn:
         store = PgVectorIndex(client, conn)
-        print(f"synced {store.sync(chunks)} chunks into Postgres")
+        embedded, total = store.sync(chunks)
+        print(
+            f"synced {total} chunks into Postgres ({embedded} embedded, "
+            f"{total - embedded} unchanged)"
+        )
         memory = VectorIndex(client, chunks)
         for question in questions:
             pg_hit = store.search(question, k=1)[0]

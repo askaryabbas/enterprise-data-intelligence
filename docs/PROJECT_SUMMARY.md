@@ -9,7 +9,10 @@ unless marked otherwise. Synthetic data only.
 data/raw documents (JSON/JSONL/API)
   -> ETL: validate, normalize, deduplicate              edi-batch / edi-ingest
   -> data/processed/documents.json (7 clean policies)
-  -> chunk + embed (nomic-embed-text, 768-d)            rag.py
+data/raw/policies/*.pdf|*.docx + manifest.json
+  -> sections with headings and pages                   file_ingest.py (edi-ingest-files)
+  -> data/processed/file_documents.json (3 files, 24 sections)
+  -> chunk by section (+overlap) + embed (nomic, 768-d) rag.py
   -> PostgreSQL + pgvector, HNSW cosine index           vector_store.py (edi-index)
   -> grounded prompt -> qwen2.5:7b -> validated JSON answer with citations
 
@@ -34,8 +37,9 @@ evaluation on labelled questions                       evaluate.py (edi-eval)
 | `analytics.py` | Pandas cleaning and summaries; SQLite writer; 4 named SQL reports via a read-only connection |
 | `classifier.py` | Ticket classifier pipeline, random vs grouped evaluation, joblib persistence, version check |
 | `llm.py` | `OllamaClient` over the REST API: chat, streaming, embeddings, structured output, tool calls |
-| `rag.py` | Chunking, in-memory NumPy index, `Retriever` protocol, threshold, grounded prompt, citation checks |
-| `vector_store.py` | pgvector schema, idempotent upsert + stale-row delete, search with department filter, `open_index` |
+| `file_ingest.py` | PDF/DOCX parsing into sections with pages, running-header removal, manifest and size validation |
+| `rag.py` | `load_corpus`, section-aware chunking with overlap, NumPy index, `Retriever` protocol, threshold, grounded prompt, citation checks with section/page |
+| `vector_store.py` | pgvector schema, content-hash incremental sync + stale-row delete, search with department filter, `open_index` |
 | `agent.py` | Bounded tool loop, 5 allowlisted tools, Pydantic validation, department permissions, citation verification |
 | `api.py` | FastAPI app factory, lifespan resources, API-key dependency, request logging middleware |
 | `auth.py` | Hashed API keys, `User` with allowed departments, `edi-api-key` generator |
@@ -166,6 +170,29 @@ missing raise `LLMError` (HTTP 502 in the API).
   answering from stale data. `hnsw.iterative_scan = strict_order` keeps k results when
   a department filter is applied.
 
+**Real documents (2026-12-13).** `file_ingest.py` reads `data/raw/policies/`: an
+Employee Handbook (DOCX), a Travel and Expense Procedure and an Information Security
+Standard (PDF, 4 pages each), all synthetic and consistent with the JSON policies.
+`manifest.json` assigns id, title and department, because permissions depend on them;
+the file name may not contain a path, ids may not collide with JSON policies, files are
+limited to 20 MB and 300 pages, and a PDF with no text layer is rejected ("needs OCR").
+
+- **PDF:** pypdf extracts positioned text with no heading markup. Lines repeated on most
+  pages (running headers/footers) are dropped, wrapped lines are joined, and numbered
+  lines like `4. Hotels` start a new section with its start page.
+- **DOCX:** python-docx gives heading styles but no fixed pages, so citations name the
+  section only.
+- **Chunking:** 150-word windows with 30-word overlap, never crossing a heading, each
+  prefixed with `Title > Heading:` so the embedding knows the context. 31 chunks total.
+- **Incremental index:** each row stores a SHA-256 of its content; `edi-index` embeds
+  only new or changed chunks (second run: 0 embedded, 31 unchanged).
+- **Citations:** the model cites document ids; code then names the best-scoring passage
+  of each cited document that the model was shown, e.g. `3. Meals and Per Diem, p. 2`.
+  Asking the 7B model for passage numbers in the structured output instead cut RAG
+  accuracy from 14/15 to 12/15, so that was reverted.
+- **Prompt detail:** an empty `location=""` attribute on JSON policies made the model
+  refuse "What is the refund window?"; the attribute is omitted when empty.
+
 ## 10. Agent
 
 Tools: `search_documents`, `get_department_document_count`, `get_business_data`,
@@ -200,16 +227,32 @@ Notable failures found and fixed:
 
 ## 12. Tests and evaluation
 
-- `uv run pytest -q`: 83 tests pass, none need Ollama (fake embedders and LLMs).
-- `uv run edi-eval` (pgvector backend): RAG 9/9, Agent 8/8 (end-to-end answers).
+- `uv run pytest -q`: 93 tests pass, none need Ollama (fake embedders and LLMs).
+- `uv run edi-eval` (pgvector backend): RAG 14/15, Agent 8/8 (end-to-end answers; same
+  result on two consecutive runs). The failure: "What is the hotel limit per night in
+  London?" is refused although the Hotels passage is retrieved (0.71): the model does
+  not apply "$350 in high-cost cities: New York, London..." to London. A general
+  "apply stated rules" prompt line did not fix it and was not kept.
 - `uv run edi-eval-retrieval`: retrieval alone on `data/eval/retrieval_questions.jsonl`,
-  50 hand-written questions (35 answerable paraphrases using different words than the
-  policies, 15 unanswerable incl. near-misses), split dev 29 / test 21.
+  68 hand-written questions (53 answerable paraphrases, 15 unanswerable incl.
+  near-misses), split dev 38 / test 30. Each question lists *every* document that
+  answers it: after adding the files, 30 questions have two (e.g. annual leave is in
+  policy 101 and the Employee Handbook 201). With single labels, recall@1 looked like
+  0.57-0.63 because correct handbook answers were counted as wrong.
 
 | Split | Recall@1 | Recall@3 | MRR |
 |---|---|---|---|
-| dev (21 answerable) | 1.00 | 1.00 | 1.00 |
-| test (14 answerable) | 0.93 | 1.00 | 0.96 |
+| dev (30 answerable) | 1.00 | 1.00 | 1.00 |
+| test (23 answerable) | 0.96 | 0.96 | 0.96 |
+
+With 10 documents, unanswerable near-misses score higher ("book business travel" 0.72
+against the travel procedure, "sick days" 0.77). At 0.60 only 43-50% are refused by
+score; the dev-calibrated 0.68 wrongly refuses 39% of answerable test questions. No
+single threshold works, so 0.60 stays as a permissive filter and the grounded prompt's
+sufficiency check refuses them (both pass end to end).
+
+Earlier result with 7 one-line policies and 50 questions (2026-12-13): test recall@1
+0.93, MRR 0.96.
 
 Refusal threshold: thresholds 0.60-0.61 tie for best balanced accuracy on dev, so the
 existing 0.60 is kept. Held-out test: answer rate 0.93, refusal rate 0.86, balanced
@@ -228,8 +271,8 @@ reported on test so it is not tuned on the data it is judged on.
 
 ## 13. Known limits and next steps
 
-- 50 retrieval questions over 7 short documents is still small; recall is easy with so
-  few candidates. Longer documents and more questions would make it more demanding.
+- 68 retrieval questions over 10 documents is still small. PDFs need a text layer and
+  numbered headings; tables and multi-column layouts are not reconstructed.
 - Ticket data is still synthetic and the hand-written test set has 36 tickets; a real
   labelled dataset is needed to trust the 0.97. Classification depends on Ollama.
 - Business reports are company-wide totals available to every valid key.

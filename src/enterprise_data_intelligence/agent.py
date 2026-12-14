@@ -23,8 +23,8 @@ from enterprise_data_intelligence.models import Document
 from enterprise_data_intelligence.rag import (
     Retriever,
     answer,
-    chunk_documents,
-    load_documents,
+    citations,
+    load_corpus,
 )
 from enterprise_data_intelligence.vector_store import open_index
 
@@ -134,8 +134,8 @@ def build_tools(
     counts = Counter(doc.department for doc in documents)
 
     def search(args: SearchArgs) -> dict:
-        result, _ = answer(index, args.question, departments=departments)
-        return result.model_dump()
+        result, hits = answer(index, args.question, departments=departments)
+        return {**result.model_dump(), "sources": citations(result, hits)}
 
     def count(args: DepartmentArgs) -> dict:
         if departments is not None and args.department not in departments:
@@ -276,11 +276,11 @@ def main() -> int:
     parser.add_argument("question")
     parser.add_argument("--backend", choices=["pgvector", "memory"], default="pgvector")
     args = parser.parse_args()
-    documents = load_documents()
+    documents, chunks = load_corpus()
     try:
         with (
             OllamaClient() as client,
-            open_index(client, chunk_documents(documents), args.backend) as index,
+            open_index(client, chunks, args.backend) as index,
         ):
             tools = build_tools(index, documents, embed=client.embed)
             result = run_agent(client, tools, args.question)

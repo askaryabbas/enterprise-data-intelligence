@@ -1,0 +1,20 @@
+[
+  {
+    "id": 201,
+    "file": "employee_handbook.docx",
+    "title": "Employee Handbook",
+    "department": "HR"
+  },
+  {
+    "id": 202,
+    "file": "travel_and_expense_procedure.pdf",
+    "title": "Travel and Expense Procedure",
+    "department": "Finance"
+  },
+  {
+    "id": 203,
+    "file": "information_security_standard.pdf",
+    "title": "Information Security Standard",
+    "department": "IT"
+  }
+]

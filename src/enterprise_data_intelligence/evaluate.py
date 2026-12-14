@@ -8,27 +8,36 @@ from enterprise_data_intelligence.llm import OllamaClient
 from enterprise_data_intelligence.rag import (
     Retriever,
     answer,
-    chunk_documents,
-    load_documents,
+    load_corpus,
 )
 from enterprise_data_intelligence.vector_store import open_index
 
 # (question, expected source id or None for "must refuse", acceptable facts)
 RAG_CASES = [
     ("How many days do I have to request a refund?", 102, ("30",)),
-    ("How much annual leave do employees get?", 101, ("20",)),
-    ("How many days a week can I work remotely?", 104, ("two", "2")),
-    ("What is the deadline for submitting expenses?", 107, ("15",)),
-    ("Is multi-factor authentication required?", 103, ("mandatory", "required", "yes")),
-    ("What must new employees complete?", 108, ("orientation",)),
-    ("What is the maternity leave policy?", 110, ("12 weeks",)),
+    ("How much annual leave do employees get?", {101, 201}, ("20",)),
+    ("How many days a week can I work remotely?", {104, 201}, ("two", "2")),
+    ("What is the deadline for submitting expenses?", {107, 202}, ("15",)),
+    (
+        "Is multi-factor authentication required?",
+        {103, 203},
+        ("mandatory", "required", "yes"),
+    ),
+    ("What must new employees complete?", {108, 201}, ("orientation",)),
+    ("What is the maternity leave policy?", {110, 201}, ("12 weeks",)),
+    ("What is the hotel limit per night in London?", 202, ("350",)),
+    ("How many leave days can be carried over?", 201, ("5", "five")),
+    ("What is the minimum password length?", 203, ("14",)),
+    ("How fast must a lost laptop be reported?", 203, ("1 hour", "one hour")),
     ("What is the pet insurance policy?", None, ()),
+    ("How many sick days do employees get?", None, ()),  # near-miss: scores 0.77
+    ("How do I book business travel?", None, ()),  # near-miss: scores 0.72
     ("What is the capital of France?", None, ()),
 ]
 
 # (question, tools that must be used, facts the answer must contain)
 AGENT_CASES = [
-    ("How many HR documents do we have?", {"get_department_document_count"}, ("4",)),
+    ("How many HR documents do we have?", {"get_department_document_count"}, ("5",)),
     ("What is the refund window?", {"search_documents"}, ("30",)),
     (
         "Revenue went from 1200 to 1500. What is the percentage growth?",
@@ -38,7 +47,7 @@ AGENT_CASES = [
     (
         "How many Finance documents are there, and what is the expense deadline?",
         {"get_department_document_count", "search_documents"},
-        ("2", "15"),
+        ("3", "15"),
     ),
     (
         "What is the pet insurance policy?",
@@ -66,14 +75,15 @@ AGENT_CASES = [
 
 def evaluate_rag(index: Retriever) -> int:
     passed = 0
-    for question, expected_id, facts in RAG_CASES:
+    for question, expected, facts in RAG_CASES:
         result, hits = answer(index, question)
-        if expected_id is None:
+        relevant = {expected} if isinstance(expected, int) else expected
+        if expected is None:
             ok = not result.sufficient and not result.source_ids
         else:
             ok = (
                 result.sufficient
-                and expected_id in result.source_ids
+                and relevant & set(result.source_ids)  # any document that answers it
                 and any(fact in result.answer.lower() for fact in facts)
             )
         passed += ok
@@ -100,11 +110,11 @@ def main() -> int:
     parser.add_argument("--backend", choices=["pgvector", "memory"], default="pgvector")
     args = parser.parse_args()
     started = time.perf_counter()
-    documents = load_documents()
+    documents, chunks = load_corpus()
     try:
         with (
             OllamaClient() as client,
-            open_index(client, chunk_documents(documents), args.backend) as index,
+            open_index(client, chunks, args.backend) as index,
         ):
             print(f"RAG evaluation ({args.backend})")
             rag = evaluate_rag(index)

@@ -16,8 +16,7 @@ from enterprise_data_intelligence.llm import OllamaClient
 from enterprise_data_intelligence.rag import (
     MIN_SCORE,
     Retriever,
-    chunk_documents,
-    load_documents,
+    load_corpus,
 )
 from enterprise_data_intelligence.vector_store import open_index
 
@@ -28,8 +27,12 @@ K = 3
 @dataclass(frozen=True)
 class Case:
     question: str
-    doc_id: int | None  # None = the documents do not answer this question
+    doc_ids: list[int]  # every document that answers it; [] = unanswerable
     split: Literal["dev", "test"]
+
+    @property
+    def answerable(self) -> bool:
+        return bool(self.doc_ids)
 
 
 @dataclass(frozen=True)
@@ -44,9 +47,12 @@ def load_cases(path: Path = EVAL_PATH) -> list[Case]:
     return [Case(**json.loads(line)) for line in lines if line.strip()]
 
 
-def reciprocal_rank(ranked_ids: list[int], gold: int) -> float:
-    """1/position of the first correct document; 0 when it was not retrieved."""
-    return 1 / (ranked_ids.index(gold) + 1) if gold in ranked_ids else 0.0
+def reciprocal_rank(ranked_ids: list[int], relevant: list[int]) -> float:
+    """1/position of the first relevant document; 0 when none was retrieved."""
+    for position, doc_id in enumerate(ranked_ids, start=1):
+        if doc_id in relevant:
+            return 1 / position
+    return 0.0
 
 
 def retrieve(index: Retriever, cases: list[Case], k: int = K) -> list[Result]:
@@ -59,10 +65,10 @@ def retrieve(index: Retriever, cases: list[Case], k: int = K) -> list[Result]:
 
 
 def retrieval_metrics(results: list[Result], k: int = K) -> dict[str, float]:
-    answerable = [r for r in results if r.case.doc_id is not None]
+    answerable = [r for r in results if r.case.answerable]
     if not answerable:
         raise ValueError("no answerable questions to score")
-    ranks = [reciprocal_rank(r.ranked_ids, r.case.doc_id) for r in answerable]
+    ranks = [reciprocal_rank(r.ranked_ids, r.case.doc_ids) for r in answerable]
     return {
         "questions": len(answerable),
         "recall@1": sum(rr == 1.0 for rr in ranks) / len(ranks),
@@ -73,8 +79,8 @@ def retrieval_metrics(results: list[Result], k: int = K) -> dict[str, float]:
 
 def threshold_outcomes(results: list[Result], threshold: float) -> dict[str, float]:
     """Answer when top_score >= threshold, refuse otherwise."""
-    answerable = [r for r in results if r.case.doc_id is not None]
-    unanswerable = [r for r in results if r.case.doc_id is None]
+    answerable = [r for r in results if r.case.answerable]
+    unanswerable = [r for r in results if not r.case.answerable]
     if not answerable or not unanswerable:
         raise ValueError("need both answerable and unanswerable questions")
     answered = sum(r.top_score >= threshold for r in answerable) / len(answerable)
@@ -133,8 +139,9 @@ def report(results: list[Result], threshold: float) -> str:
         "",
     ]
     for r in sorted(results, key=lambda r: r.top_score, reverse=True):
-        answerable = r.case.doc_id is not None
-        if answerable and r.ranked_ids[:1] != [r.case.doc_id]:
+        answerable = r.case.answerable
+        top = r.ranked_ids[0] if r.ranked_ids else None
+        if answerable and top not in r.case.doc_ids:
             kind = "wrong top document"
         elif answerable and r.top_score < threshold:
             kind = "wrongly refused"
@@ -144,7 +151,7 @@ def report(results: list[Result], threshold: float) -> str:
             continue
         lines.append(
             f"- {kind}: {r.top_score:.3f} [{r.case.split}] {r.case.question} "
-            f"(expected {r.case.doc_id}, got {r.ranked_ids})"
+            f"(expected {r.case.doc_ids or 'refusal'}, got {r.ranked_ids})"
         )
     return "\n".join(lines)
 
@@ -154,10 +161,10 @@ def main() -> None:
     parser.add_argument("--backend", choices=["pgvector", "memory"], default="pgvector")
     args = parser.parse_args()
     cases = load_cases()
-    documents = load_documents()
+    documents, chunks = load_corpus()
     with (
         OllamaClient() as client,
-        open_index(client, chunk_documents(documents), args.backend) as index,
+        open_index(client, chunks, args.backend) as index,
     ):
         results = retrieve(index, cases)
     threshold = calibrate([r for r in results if r.case.split == "dev"])
