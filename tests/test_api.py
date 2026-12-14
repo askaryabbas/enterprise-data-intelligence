@@ -143,6 +143,29 @@ def test_metrics_only_serves_named_reports(make_client, tmp_path) -> None:
         assert client.get("/metrics/drop_table_sales").status_code == 422
 
 
+def test_ticket_query_is_scoped_by_the_api_key(make_client, tmp_path) -> None:
+    tickets = pd.DataFrame(
+        {
+            "created_at": ["2026-03-01", "2026-03-02"],
+            "department": ["HR", "IT"],
+            "status": ["open", "open"],
+            "resolution_hours": [None, None],
+        }
+    )
+    write_sqlite({"tickets": tickets}, tmp_path / "edi.db")
+    with make_client() as client:
+        everyone = client.post("/tickets/query", json={"status": "open"}).json()
+        assert everyone["rows"][0]["tickets"] == 2
+        hr = client.post("/tickets/query", json={"status": "open"}, headers=HR_ONLY)
+        assert hr.json()["rows"][0]["tickets"] == 1 and hr.json()["scope"] == ["HR"]
+        denied = client.post(
+            "/tickets/query", json={"department": "IT"}, headers=HR_ONLY
+        )
+        assert denied.status_code == 403
+        injected = client.post("/tickets/query", json={"status": "open' OR 1=1"})
+        assert injected.status_code == 422
+
+
 def test_protected_endpoints_need_a_valid_key(make_client) -> None:
     with make_client() as client:
         assert client.get("/health", headers={"X-API-Key": ""}).status_code == 200

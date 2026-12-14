@@ -65,6 +65,17 @@ AGENT_CASES = [
         ("7.3",),
     ),
     (
+        "How many open IT tickets were created in March 2026?",
+        {"query_tickets"},
+        ("4",),
+    ),
+    (
+        "What is the average resolution time for high priority Finance tickets?",
+        {"query_tickets"},
+        ("5.4",),
+    ),
+    ("How many support tickets came in by phone?", {"query_tickets"}, ("43",)),
+    (
         "Which department should handle this ticket: 'I was charged twice for my "
         "order'?",
         {"classify_ticket"},
