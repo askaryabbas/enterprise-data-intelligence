@@ -269,12 +269,42 @@ defense against poisoning.
 
 ## 12. Tests and evaluation
 
-- `uv run pytest -q`: 125 tests pass, none need Ollama (fake embedders and LLMs).
-- `uv run edi-eval` (pgvector backend): RAG 14/15, Agent 11/11 (2026-12-14) (end-to-end answers; same
-  result on two consecutive runs). The failure: "What is the hotel limit per night in
-  London?" is refused although the Hotels passage is retrieved (0.71): the model does
-  not apply "$350 in high-cost cities: New York, London..." to London. A general
-  "apply stated rules" prompt line did not fix it and was not kept.
+- `uv run pytest -q`: 128 tests pass, none need Ollama (fake embedders and LLMs).
+- `uv run edi-eval` (pgvector backend): RAG 14/15, Agent 11/11 (2026-12-14; same result
+  on two consecutive runs). The failure is "What is the hotel limit per night in London?"
+  (issue #5, investigation below).
+- `uv run edi-eval-answers`: the full RAG pipeline on the 68 retrieval questions, which
+  were never used to choose a prompt. Answerable passes when the answer is accepted and
+  cites a relevant document; unanswerable when refused. qwen2.5:7b (2026-12-14): dev
+  answered 27/30, test 20/23, all 15 unanswerable refused.
+
+### Issue #5: the London hotel limit (investigation, 2026-12-14)
+
+Root cause, from the raw structured output: the model does apply the rule. It returns
+`answer="350"` but `sufficient=false` and `source_ids=[]`, so the code correctly turns
+the self-contradicting reply into a refusal. The same pattern ("Yes", insufficient)
+explains "paternity leave"; "data sensitivity levels" answered correctly with no ids.
+
+Variants tried (15 `edi-eval` cases / 53 answerable held-out questions answered):
+
+| Variant | edi-eval | Held-out |
+|---|---|---|
+| Current: answer, source_ids, sufficient | 14/15 | 47/53 |
+| `sufficient` field first | 13/15 | not run |
+| `sufficient` first + explicit id instruction | 15/15 | 47/53 |
+| Explicit ids + "a stated rule covers the case" | 14/15 | not run |
+| `evidence` quote field first | 9/15 | 11/53 |
+| qwen2.5:14b, current prompt | 15/15 | 48/53 |
+
+The 15/15 prompt fixed London but broke three yes/no questions ("Is a password alone
+enough?", "work from home every day?"): deciding `sufficient` before writing the answer
+makes inference questions look unanswerable. Choosing it from the 15 cases would have
+been overfitting; the held-out run caught it. An extra `evidence` field collapsed
+answers, as the reverted `passages` field did: each added output field hurts this 7B
+model. qwen2.5:14b answered London and one more held-out question but took twice as long
+(96 s vs 49 s for 68 questions) and, on two runs, answered the pet insurance question in
+Thai without calling a tool (agent 10/11). Decision: keep qwen2.5:7b and the current
+prompt; `EDI_CHAT_MODEL=qwen2.5:14b` selects the larger model. Issue #5 stays open.
 - `uv run edi-eval-retrieval`: retrieval alone on `data/eval/retrieval_questions.jsonl`,
   68 hand-written questions (53 answerable paraphrases, 15 unanswerable incl.
   near-misses), split dev 38 / test 30. Each question lists *every* document that
